@@ -80,7 +80,7 @@ try {
     const hasDbPhoto = artist.photo?.startsWith('/api/photos/') && (await Photo.exists({ artist: artist._id }));
     if (pk.profilePhoto && !hasDbPhoto) {
       try {
-        const { type, buffer } = await download(pk.profilePhoto, 600 * 1024);
+        const { type, buffer } = await download(pk.profilePhoto, 1.5 * 1024 * 1024);
         await Photo.findOneAndUpdate({ artist: artist._id }, { type, data: buffer }, { upsert: true });
         artist.photo = `/api/photos/${artist._id}?v=${Date.now()}`;
         notes.push('foto de perfil');

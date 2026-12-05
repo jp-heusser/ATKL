@@ -113,5 +113,23 @@ export const artists = [
     photo: '',
     links: [
     ],
-  }
+  },
+  {
+    slug: 'jeremias-hinojosa',
+    name: 'Jeremías Hinojosa',
+    role: 'DJ / Productor · Hardgroove',
+    city: 'Santiago',
+    photo: '',
+    socials: [
+      'https://www.instagram.com/jeremias_hinojosa',
+      'https://soundcloud.com/jeremiashinojosa',
+      'https://open.spotify.com/intl-es/artist/5U9nZ1AT3Qt6pauSpU230X',
+    ],
+    links: [
+      { url: 'https://open.spotify.com/intl-es/artist/5U9nZ1AT3Qt6pauSpU230X', label: 'Spotify' },
+      { url: 'https://soundcloud.com/jeremiashinojosa', label: 'Sets en SoundCloud' },
+      { url: 'https://www.youtube.com/watch?v=5f9nulyOq1o', label: 'Grooveroom x Deepa VOL 09' },
+      { url: 'https://ghost-collective.com/jeremias-hinojosa', label: 'Press kit · Ghost Collective', icon: 'web' },
+    ],
+  },
 ];

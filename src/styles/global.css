@@ -1357,8 +1357,8 @@ a.btn-ghost { text-align: center; }
 .pk-hero-info { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
 .pk-kicker { font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); }
 .pk-name {
-  font: 800 clamp(48px, 9vw, 104px) / 0.88 var(--display); text-transform: uppercase; letter-spacing: -0.01em;
-  color: var(--strong); text-shadow: 0 0 28px rgba(var(--accent-rgb), 0.35); overflow-wrap: anywhere;
+  font: 800 clamp(44px, 8vw, 96px) / 0.9 var(--display); text-transform: uppercase; letter-spacing: -0.01em;
+  color: var(--strong); text-shadow: 0 0 28px rgba(var(--accent-rgb), 0.35); overflow-wrap: break-word; max-width: 100%;
 }
 .pk-tagline { font-size: 17px; color: var(--soft); max-width: 44ch; }
 .pk-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
