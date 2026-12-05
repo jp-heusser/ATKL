@@ -1,4 +1,28 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "astro"
+  "framework": "astro",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "cyber.atkl.cl"
+        }
+      ],
+      "destination": "https://www.atkl.cl/cyber",
+      "permanent": false
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "desmont.atkl.cl"
+        }
+      ],
+      "destination": "https://www.atkl.cl/desmont-landvik",
+      "permanent": false
+    }
+  ]
 }
