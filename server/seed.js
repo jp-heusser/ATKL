@@ -17,7 +17,7 @@ import Photo from './models/Photo.js';
 import EventImage from './models/EventImage.js';
 import PressPhoto from './models/PressPhoto.js';
 import { presskits } from './data/presskits.js';
-import { applyPresskit } from './presskit.js';
+import { applyPresskit, fillCovers } from './presskit.js';
 import { events } from './data/events.js';
 import { saveEventImage, checkImageBuffer, parseImage } from './photos.js';
 import { label } from '../src/data/label.js';
@@ -68,7 +68,18 @@ try {
     if (!artist) continue;
     const p = artist.presskit;
     if (p?.bio || p?.bioFull || p?.photos?.length) {
-      console.log(`Presskit: ${artist.name} → ya tiene uno, sin cambios`);
+      // Ya existe: solo completa carátulas de lanzamientos que no tengan (mismo enlace o mismo nombre).
+      let covers = 0;
+      for (const r of pk.presskit.releases || []) {
+        if (!r.image) continue;
+        const mine = p.releases.find((x) => !x.image && (x.url === r.url || x.label === r.label));
+        if (mine) (mine.image = r.image), covers++;
+      }
+      const before = p.releases.filter((x) => x.image).length;
+      await fillCovers(artist); // las que falten, desde Spotify / SoundCloud / Bandcamp / Beatport
+      covers += p.releases.filter((x) => x.image).length - before;
+      if (covers) await artist.save();
+      console.log(`Presskit: ${artist.name} → ya tiene uno${covers ? `, ${covers} carátulas agregadas` : ', sin cambios'}`);
       continue;
     }
     const { booking = {}, ...rest } = pk.presskit;
@@ -100,6 +111,7 @@ try {
       }
     }
     if (ok) notes.push(`${ok} fotos de prensa`);
+    await fillCovers(artist);
     await artist.save();
     console.log(`Presskit: ${artist.name} → creado${notes.length ? ` (${notes.join(', ')})` : ''}`);
   }

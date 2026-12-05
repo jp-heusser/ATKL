@@ -27,8 +27,8 @@ const { pk, slug, apiUrl, photosUrl } = Astro.props;
   <LinksEditor name="sets" links={pk.sets} />
 
   <span class="form-label">Lanzamientos</span>
-  <p class="form-hint">EPs, tracks y remixes (Bandcamp, Beatport, Spotify…). En el nombre pon título, sello y año.</p>
-  <LinksEditor name="releases" links={pk.releases} allowEmbed={false} labelPlaceholder="Título · sello · año" />
+  <p class="form-hint">EPs, tracks y remixes (Bandcamp, Beatport, Spotify…). En el nombre pon título, sello y año. Si dejas la carátula vacía, se busca sola en Spotify, SoundCloud, Bandcamp o Beatport al guardar.</p>
+  <LinksEditor name="releases" links={pk.releases} allowEmbed={false} labelPlaceholder="Título · sello · año" withImage />
 
   <span class="form-label">Videos</span>
   <LinksEditor name="videos" links={pk.videos} />

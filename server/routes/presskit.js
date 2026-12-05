@@ -1,6 +1,6 @@
 /* Rutas del presskit, iguales para el artista (/api/me/…) y el admin (/api/admin/artists/:slug/…).
    find(req) devuelve el artista (documento) o null. */
-import { presskitForm, applyPresskit, addPressPhoto, removePressPhoto, orderPressPhotos, photoView } from '../presskit.js';
+import { presskitForm, applyPresskit, fillCovers, addPressPhoto, removePressPhoto, orderPressPhotos, photoView } from '../presskit.js';
 
 export function presskitRoutes(router, base, find) {
   const load = async (req, res) => {
@@ -19,6 +19,8 @@ export function presskitRoutes(router, base, find) {
     const artist = await load(req, res);
     if (!artist) return;
     applyPresskit(artist, req.body || {});
+    await artist.validate(); // errores de validación antes de salir a buscar carátulas
+    if (req.body?.releases !== undefined) await fillCovers(artist);
     await artist.save();
     res.json(presskitForm(artist));
   });

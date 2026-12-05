@@ -72,7 +72,18 @@ const collectLinks = (editor) =>
     label: row.querySelector('[data-f="label"]').value.trim(),
     icon: row.querySelector('[data-f="icon"]').value,
     embed: !!row.querySelector('[data-f="embed"]')?.checked && !row.querySelector('[data-embed-wrap]')?.hidden,
+    ...(row.querySelector('[data-f="image"]') ? { image: row.querySelector('[data-f="image"]').value.trim() } : {}),
   }));
+
+// Vista previa de la carátula al escribir su URL.
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-f="image"]')) return;
+  const img = e.target.closest('.le-cover')?.querySelector('[data-cover-preview]');
+  if (!img) return;
+  const v = e.target.value.trim();
+  img.hidden = !/^https:\/\//.test(v);
+  if (!img.hidden) img.src = v;
+});
 
 document.addEventListener('input', (e) => {
   const row = e.target.closest('.le-row');

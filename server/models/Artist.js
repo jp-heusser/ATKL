@@ -8,6 +8,12 @@ const tags = (maxItems, maxLen, msg) => ({
   validate: [(v) => v.length <= maxItems, msg],
 });
 
+// Lanzamiento del presskit: un enlace más su carátula (URL https de una imagen).
+const releaseSchema = linkSchema.clone();
+releaseSchema.add({
+  image: { type: String, trim: true, default: '', maxlength: 500, match: [/^$|^https:\/\//, 'La carátula debe ser una URL https://'] },
+});
+
 /* Presskit: ficha para bookers y prensa (/slug/presskit). Las fotos de prensa se guardan en "pressphotos";
    aquí solo queda su lista (id + tamaño) en el orden en que se muestran. */
 const presskitSchema = new mongoose.Schema(
@@ -20,7 +26,7 @@ const presskitSchema = new mongoose.Schema(
     formats: tags(6, 40, 'Máximo 6 formatos'), // DJ set, Live, B2B…
     affiliations: tags(10, 80, 'Máximo 10 sellos o colectivos'),
     sets: { type: [linkSchema], default: [], validate: [(v) => v.length <= 12, 'Máximo 12 sets'] },
-    releases: { type: [linkSchema], default: [], validate: [(v) => v.length <= 40, 'Máximo 40 lanzamientos'] },
+    releases: { type: [releaseSchema], default: [], validate: [(v) => v.length <= 40, 'Máximo 40 lanzamientos'] },
     videos: { type: [linkSchema], default: [], validate: [(v) => v.length <= 8, 'Máximo 8 videos'] },
     venues: tags(60, 100, 'Máximo 60 clubes o fiestas'),
     rider: short(4000),

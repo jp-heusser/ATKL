@@ -18,6 +18,7 @@ const splitList = (v, sep = /[,\n]/) => {
     .filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
 };
 
+const releasesOut = (l) => plainLinks(l).map((x, i) => ({ ...x, image: l[i].image || '' }));
 const links = (l) => (l || []).map((x) => ({ url: x.url, label: x.label || '', icon: x.icon || '', embed: !!x.embed }));
 
 // Datos para el formulario del panel.
@@ -32,7 +33,7 @@ export function presskitForm(artist) {
     formats: (p.formats || []).join(', '),
     affiliations: (p.affiliations || []).join(', '),
     sets: links(p.sets),
-    releases: plainLinks(p.releases),
+    releases: releasesOut(p.releases || []),
     videos: links(p.videos),
     venues: (p.venues || []).join('\n'),
     rider: p.rider || '',
@@ -45,6 +46,57 @@ export function presskitForm(artist) {
 }
 
 export const photoView = (ph) => ({ id: String(ph.id), url: `/api/press-photos/${ph.id}`, w: ph.w || 0, h: ph.h || 0 });
+
+// Lanzamientos: como enlaces, más la carátula (vacía o https://).
+function cleanReleases(list) {
+  const raw = (Array.isArray(list) ? list : []).filter((e) => String(e?.url ?? '').trim());
+  return cleanLinks(raw).map((l, i) => {
+    const image = String(raw[i]?.image ?? '').trim();
+    if (image && !/^https:\/\/\S+$/.test(image)) throw bad(`La carátula de «${l.label || l.url}» debe ser una URL https://`);
+    return { ...l, embed: false, image };
+  });
+}
+
+/* Carátula automática: si un lanzamiento no tiene, se busca en la plataforma (Spotify, SoundCloud, Bandcamp, Beatport).
+   Solo esos dominios, con tiempo límite; si falla, queda sin carátula. */
+const OEMBED = [
+  [/^https:\/\/open\.spotify\.com\//, (u) => `https://open.spotify.com/oembed?url=${encodeURIComponent(u)}`],
+  [/^https:\/\/(on\.)?soundcloud\.com\//, (u) => `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(u)}`],
+];
+const OG_PAGE = /^https:\/\/([a-z0-9-]+\.bandcamp\.com\/(album|track)\/|www\.beatport\.com\/(release|track)\/)/i;
+
+async function findCover(url) {
+  const get = (u) => fetch(u, { signal: AbortSignal.timeout(5000), redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (ATKL presskit)' } });
+  const oe = OEMBED.find(([re]) => re.test(url));
+  if (oe) {
+    const r = await get(oe[1](url));
+    if (!r.ok) return '';
+    const j = await r.json();
+    return typeof j.thumbnail_url === 'string' && j.thumbnail_url.startsWith('https://') ? j.thumbnail_url : '';
+  }
+  if (OG_PAGE.test(url)) {
+    const r = await get(url);
+    if (!r.ok) return '';
+    const html = (await r.text()).slice(0, 300000);
+    const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["'](https:\/\/[^"']+)["']/i);
+    return m ? m[1].replace(/&amp;/g, '&') : '';
+  }
+  return '';
+}
+
+export async function fillCovers(artist) {
+  const missing = (artist.presskit.releases || []).filter((r) => !r.image).slice(0, 12);
+  await Promise.all(
+    missing.map(async (r) => {
+      try {
+        const img = await findCover(r.url);
+        if (img && img.length <= 500) r.image = img;
+      } catch {
+        /* sin carátula */
+      }
+    }),
+  );
+}
 
 // Copia al artista lo que venga en body (no hace save()).
 export function applyPresskit(artist, body = {}) {
@@ -59,7 +111,7 @@ export function applyPresskit(artist, body = {}) {
   if (body.venues !== undefined) p.venues = splitList(body.venues, /\n/);
   if (body.sets !== undefined) p.sets = cleanLinks(body.sets);
   if (body.videos !== undefined) p.videos = cleanLinks(body.videos);
-  if (body.releases !== undefined) p.releases = cleanLinks(body.releases).map((l) => ({ ...l, embed: false }));
+  if (body.releases !== undefined) p.releases = cleanReleases(body.releases);
   for (const [k, f] of [['bookingName', 'name'], ['bookingEmail', 'email'], ['bookingPhone', 'phone']]) {
     const v = str(body[k]);
     if (v !== undefined) p.booking[f] = f === 'email' ? v.toLowerCase() : v;
@@ -112,7 +164,7 @@ export async function getPresskit(slug, user) {
     formats: p.formats || [],
     affiliations: p.affiliations || [],
     sets: links(p.sets),
-    releases: plainLinks(p.releases),
+    releases: releasesOut(p.releases || []),
     videos: links(p.videos),
     venues: p.venues || [],
     rider: p.rider || '',

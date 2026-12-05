@@ -115,3 +115,23 @@ if (igBoxes.length) {
   );
   igBoxes.forEach((b) => io.observe(b));
 }
+
+/* ----- Carrusel (lanzamientos del presskit) ----- */
+document.querySelectorAll('[data-carousel]').forEach((car) => {
+  const track = car.querySelector('[data-car-track]');
+  const nav = car.querySelector('[data-car-nav]');
+  const [prev, next] = nav.querySelectorAll('button');
+  const update = () => {
+    const max = track.scrollWidth - track.clientWidth;
+    nav.hidden = max < 4;
+    prev.disabled = track.scrollLeft < 4;
+    next.disabled = track.scrollLeft > max - 4;
+  };
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-car]');
+    if (b) track.scrollBy({ left: Number(b.dataset.car) * track.clientWidth * 0.9, behavior: 'smooth' });
+  });
+  track.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+});

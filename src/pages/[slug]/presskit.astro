@@ -7,7 +7,8 @@ import SocialIcons from '../../components/SocialIcons.astro';
 import Avatar from '../../components/Avatar.astro';
 import { safe } from '../../../server/pages.js';
 import { getPresskit } from '../../../server/presskit.js';
-import { isValidLink } from '../../lib/platforms.js';
+import { isValidLink, resolveLink } from '../../lib/platforms.js';
+import Icon from '../../components/Icon.astro';
 import { photoUrl } from '../../lib/media.js';
 
 const slug = decodeURIComponent(Astro.params.slug || '').replace(/^#+/, '').toLowerCase();
@@ -17,7 +18,11 @@ if (!pk) return Astro.rewrite('/404');
 const { artist } = pk;
 const valid = (l) => l.filter(isValidLink);
 const sets = valid(pk.sets);
-const releases = valid(pk.releases);
+const releases = valid(pk.releases).map((r) => {
+  const info = resolveLink(r);
+  const [title, ...rest] = (r.label || info.name).split(' · ');
+  return { ...r, info, title, meta: [...rest, info.detail].filter(Boolean).join(' · ') };
+});
 const videos = valid(pk.videos);
 const paras = (t) => t.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 const cover = pk.photos[0];
@@ -102,8 +107,8 @@ if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0,
       <section id="bio" class="pk-sec pk-bio">
         <h2 class="pk-h"><span>{num('bio')}</span>{title('bio')}</h2>
         <div class="pk-bio-grid">
-          <div class="pk-text">
-            {paras(pk.bio || pk.bioFull).map((p) => <p>{p}</p>)}
+          <div class="pk-text" data-pk-bio>
+            <div class="pk-bio-short">{paras(pk.bio || pk.bioFull).map((p) => <p>{p}</p>)}</div>
             {pk.bio && pk.bioFull && (
               <details class="pk-more">
                 <summary>Leer bio completa</summary>
@@ -111,6 +116,14 @@ if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0,
               </details>
             )}
           </div>
+          {/* En escritorio la bio completa va desplegada (y reemplaza a la corta). */}
+          <script is:inline>
+            (function () {
+              b = document.querySelector('[data-pk-bio]');
+              var d = b && b.querySelector('.pk-more');
+              if (d && window.matchMedia('(min-width: 760px)').matches) { d.open = true; b.classList.add('is-full'); }
+            })();
+          </script>
           {facts.length > 0 && (
             <dl class="pk-facts">
               {facts.map(([k, v]) => (
@@ -132,7 +145,29 @@ if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0,
     {releases.length > 0 && (
       <section id="musica" class="pk-sec">
         <h2 class="pk-h"><span>{num('musica')}</span>{title('musica')}</h2>
-        <div class="pk-grid">{releases.map((l) => <LinkItem entry={l} />)}</div>
+        <div class="pk-carousel" data-carousel>
+          <ul class="pk-car-track" data-car-track>
+            {releases.map((r) => (
+              <li class="pk-rel">
+                <a href={r.url} target="_blank" rel="noopener noreferrer">
+                  <span class="pk-rel-cover">
+                    {r.image ? (
+                      <img src={r.image} alt={`Carátula de ${r.title}`} loading="lazy" referrerpolicy="no-referrer" width="500" height="500" onerror="this.remove()" />
+                    ) : null}
+                    <span class="pk-rel-ph" aria-hidden="true"><Icon icon={r.info.icon} badge={r.info.badge} size={44} /></span>
+                    <span class="pk-rel-play" aria-hidden="true">↗</span>
+                  </span>
+                  <span class="pk-rel-title">{r.title}</span>
+                  <span class="pk-rel-meta">{r.meta}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="pk-car-nav" data-car-nav hidden>
+            <button type="button" data-car="-1" aria-label="Anteriores">←</button>
+            <button type="button" data-car="1" aria-label="Siguientes">→</button>
+          </div>
+        </div>
       </section>
     )}
 

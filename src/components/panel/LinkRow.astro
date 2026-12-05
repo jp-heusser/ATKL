@@ -4,7 +4,7 @@ import Icon from '../Icon.astro';
 import { resolveLink, ICON_CHOICES } from '../../lib/platforms.js';
 import { getEmbed } from '../../lib/embeds.js';
 
-const { l = { url: '', label: '', icon: '', embed: false }, allowEmbed = true, labelPlaceholder = 'Nombre (opcional)' } = Astro.props;
+const { l = { url: '', label: '', icon: '', embed: false }, allowEmbed = true, labelPlaceholder = 'Nombre (opcional)', withImage = false } = Astro.props;
 const valid = /^(https:\/\/|mailto:)/.test(l.url || '');
 const info = valid ? resolveLink({ url: l.url, icon: l.icon }) : null;
 const embed = allowEmbed && valid ? getEmbed(l.url) : null;
@@ -14,6 +14,12 @@ const embed = allowEmbed && valid ? getEmbed(l.url) : null;
   <div class="le-fields">
     <input type="url" inputmode="url" placeholder="https://…" value={l.url} data-f="url" aria-label="URL del enlace" />
     <input type="text" placeholder={labelPlaceholder} value={l.label} maxlength="120" data-f="label" aria-label="Nombre del enlace" />
+    {withImage && (
+      <div class="le-cover">
+        {l.image ? <img src={l.image} alt="" loading="lazy" data-cover-preview /> : <img alt="" hidden data-cover-preview />}
+        <input type="url" inputmode="url" placeholder="Carátula: https://… (vacío = automática)" value={l.image || ''} maxlength="500" data-f="image" aria-label="URL de la carátula" />
+      </div>
+    )}
     <select data-f="icon" aria-label="Ícono del enlace">
       <option value="">Ícono: automático</option>
       {ICON_CHOICES.map((c) => <option value={c.key} selected={c.key === l.icon}>{c.name}</option>)}

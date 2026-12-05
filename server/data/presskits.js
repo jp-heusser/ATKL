@@ -1,6 +1,7 @@
 /* Presskits iniciales que carga "npm run seed".
    Solo se cargan si el artista aún no tiene presskit (sin bio ni fotos): lo editado en el panel no se pisa.
    photos: URLs de imágenes (JPG, PNG o WebP) que el seed descarga y guarda en la base como fotos de prensa.
+   releases[].image: carátula (URL https). Si el presskit ya existe, solo se completan las carátulas que falten.
    profilePhoto: si el artista no tiene foto de perfil en la base, se usa esta. */
 export const presskits = [
   {
@@ -70,14 +71,14 @@ export const presskits = [
         { url: 'https://soundcloud.com/jeremiashinojosa', label: 'Todos los sets en SoundCloud' },
       ],
       releases: [
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Looper+EP', label: 'Looper EP', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Red+Star', label: 'Red Star · SGR006', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Seduction+EP', label: 'Seduction EP', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Passionate+Impulse', label: 'Passionate Impulse', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Extradose', label: 'Extradose · track', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Mullet+Boy', label: 'Mullet Boy · track', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Flame', label: 'Flame · track', icon: 'bandcamp' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+My+Name+Is+Jere', label: 'My Name Is Jere · track', icon: 'bandcamp' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Looper+EP', label: 'Looper EP', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1201025740_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Red+Star', label: 'Red Star · SGR006', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1903368741_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Seduction+EP', label: 'Seduction EP', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1510864705_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Passionate+Impulse', label: 'Passionate Impulse', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a2790996624_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Extradose', label: 'Extradose · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a4132419328_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Mullet+Boy', label: 'Mullet Boy · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a3288799782_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Flame', label: 'Flame · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1115631150_5.jpg' },
+        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+My+Name+Is+Jere', label: 'My Name Is Jere · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1562602725_5.jpg' },
         { url: 'https://open.spotify.com/intl-es/artist/5U9nZ1AT3Qt6pauSpU230X', label: 'Discografía en Spotify' },
       ],
       videos: [
