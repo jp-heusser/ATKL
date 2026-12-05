@@ -11,6 +11,7 @@ import { dayMonth } from '../lib/format.js';
 import { photoUrl } from '../lib/media.js';
 import { label as localLabel } from '../data/label.js';
 import { artists as localArtists } from '../data/artists.js';
+import { labelLd } from '../../server/seo.js';
 
 // Datos desde MongoDB; si la base no responde, los de src/data (la portada nunca queda en blanco).
 const hub = (await safe(getHub)) || { label: localLabel, artists: localArtists, events: [] };
@@ -18,7 +19,14 @@ const { label, artists, events } = hub;
 const links = (label.links || []).filter(isValidLink);
 Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
 ---
-<Base title={label.name} description={label.bio}>
+<Base
+  title={`${label.name} — Sello de Techno y Hard Techno en Chile`}
+  description={label.bio}
+  jsonld={{
+    ...labelLd(Astro.site || Astro.url.origin, label),
+    member: artists.map((a) => ({ '@type': 'MusicGroup', name: a.name, url: new URL(`/${a.slug}`, Astro.site || Astro.url.origin).href })),
+  }}
+>
   <main class="page">
     <header class="label-head">
       <div class="logo-wrap">

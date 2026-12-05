@@ -10,6 +10,7 @@ import { getPresskit } from '../../../server/presskit.js';
 import { isValidLink, resolveLink } from '../../lib/platforms.js';
 import Icon from '../../components/Icon.astro';
 import GearArt from '../../components/GearArt.astro';
+import { presskitLd } from '../../../server/seo.js';
 import { photoUrl } from '../../lib/media.js';
 
 const slug = decodeURIComponent(Astro.params.slug || '').replace(/^#+/, '').toLowerCase();
@@ -55,7 +56,7 @@ const description = pk.tagline || pk.bio.slice(0, 160) || `Presskit de ${artist.
 const ogImage = cover ? cover.url : artist.photo ? photoUrl(artist.photo) : undefined;
 if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
 ---
-<Base title={`${artist.name} — Presskit · ATKL Records`} description={description} image={ogImage} noindex={pk.preview}>
+<Base title={`${artist.name} — Presskit · ATKL Records`} description={description} image={ogImage} noindex={pk.preview} jsonld={presskitLd(Astro.site || Astro.url.origin, pk, ogImage)}>
   <main class="page pk">
     <nav class="back pk-top">
       <a href={`/${artist.slug}`}>← {artist.name}</a>

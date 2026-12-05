@@ -6,6 +6,7 @@ import { safe } from '../../../server/pages.js';
 import { getEventPage } from '../../../server/routes/tickets.js';
 import { clp, fullDate } from '../../lib/format.js';
 import { photoUrl } from '../../lib/media.js';
+import { eventLd } from '../../../server/seo.js';
 
 const slug = String(Astro.params.slug || '').toLowerCase();
 const data = await safe(() => getEventPage(slug));
@@ -32,7 +33,12 @@ const payRows = [
 ].filter(([, v]) => v);
 Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
 ---
-<Base title={`${event.title} — Entradas · ATKL Records`} description={`${fullDate(event.startsAt)} · ${where}`} image={event.image ? photoUrl(event.image) : undefined}>
+<Base
+  title={`${event.title} — Entradas · ATKL Records`}
+  description={`${fullDate(event.startsAt)} · ${where}`}
+  image={event.image ? photoUrl(event.image) : undefined}
+  jsonld={eventLd(Astro.site || Astro.url.origin, event, types, event.image ? photoUrl(event.image) : '')}
+>
   <main class="page">
     <nav class="back"><a href="/">← ATKL Records</a></nav>
 

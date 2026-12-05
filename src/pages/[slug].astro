@@ -9,6 +9,7 @@ import { getArtist } from '../../server/routes/public.js';
 import { isValidLink } from '../lib/platforms.js';
 import { photoUrl } from '../lib/media.js';
 import { artists as localArtists } from '../data/artists.js';
+import { artistLd } from '../../server/seo.js';
 
 const raw = decodeURIComponent(Astro.params.slug || '');
 // Instagram convierte "#" en "%23": /%23slug → /slug
@@ -20,10 +21,10 @@ if (!artist) return Astro.rewrite('/404');
 
 const links = (artist.links || []).filter(isValidLink);
 const empty = !links.length && !(artist.socials || []).filter(isValidLink).length;
-const description = [artist.role, artist.city].filter(Boolean).join(' · ') || `${artist.name} en ATKL Records`;
+const description = `${artist.name}${artist.role ? ` — ${artist.role}` : ''}${artist.city ? ` desde ${artist.city}, Chile` : ''}. Música, sets y redes en ATKL Records.`;
 Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
 ---
-<Base title={`${artist.name} — ATKL Records`} description={description} image={artist.photo ? photoUrl(artist.photo) : undefined}>
+<Base title={`${artist.name} — ATKL Records`} description={description} image={artist.photo ? photoUrl(artist.photo) : undefined} jsonld={artistLd(Astro.site || Astro.url.origin, artist, photoUrl)}>
   <main class="page">
     <nav class="back"><a href="/">← ATKL Records</a></nav>
     <header class="artist-head">

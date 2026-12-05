@@ -4,6 +4,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { connectDB } from '../server/db.js';
 import { userFromToken, SESSION_COOKIE } from '../server/auth.js';
+import { requestHost } from '../server/seo.js';
 
 const NEEDS_USER = /^\/(panel|puerta|acceso)(\/|$)/;
 // Vista previa de un presskit sin publicar: /slug/presskit?preview
@@ -30,5 +31,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-Frame-Options', 'DENY'); // el sitio no se puede cargar dentro de otra página
   if (NEEDS_USER.test(ctx.url.pathname) || preview) res.headers.set('Cache-Control', 'private, no-store');
+  // Buscadores: solo se indexa el dominio público (no las URLs *.vercel.app) ni las páginas privadas.
+  const otherHost = ctx.site && requestHost(ctx.request, ctx.url) !== ctx.site.hostname;
+  if (otherHost || NEEDS_USER.test(ctx.url.pathname) || preview || ctx.url.pathname.startsWith('/pedido/')) {
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return res;
 });
