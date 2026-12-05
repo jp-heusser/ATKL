@@ -23,6 +23,17 @@
       ],
       "destination": "https://www.atkl.cl/desmont-landvik",
       "permanent": false
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "jeremiashinojosa.atkl.cl"
+        }
+      ],
+      "destination": "https://www.atkl.cl/jeremias-hinojosa",
+      "permanent": false
     }
   ]
 }
