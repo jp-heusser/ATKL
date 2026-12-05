@@ -15,12 +15,25 @@ import Proof from './models/Proof.js';
 import Ticket from './models/Ticket.js';
 import Photo from './models/Photo.js';
 import EventImage from './models/EventImage.js';
+import PressPhoto from './models/PressPhoto.js';
+import { presskits } from './data/presskits.js';
+import { applyPresskit } from './presskit.js';
 import { events } from './data/events.js';
-import { saveEventImage, checkImageBuffer } from './photos.js';
+import { saveEventImage, checkImageBuffer, parseImage } from './photos.js';
 import { label } from '../src/data/label.js';
 import { artists } from '../src/data/artists.js';
 
 const toLink = (e) => (typeof e === 'string' ? { url: e, label: '', icon: '', embed: false } : { url: e.url || '', label: e.label || '', icon: e.icon || '', embed: !!e.embed });
+
+// Descarga una imagen y la valida (formato real y tamaño).
+async function download(url, maxBytes) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const buffer = Buffer.from(await r.arrayBuffer());
+  // El tipo se deduce de los primeros bytes (algunos servidores mandan otro Content-Type).
+  const type = buffer[0] === 0x89 ? 'image/png' : buffer[0] === 0x52 ? 'image/webp' : 'image/jpeg';
+  return parseImage(`data:${type};base64,${buffer.toString('base64')}`, maxBytes);
+}
 
 try {
   const conn = await connectDB();
@@ -49,6 +62,48 @@ try {
     console.log(`Artista: ${a.name} → ${r.upsertedCount ? 'creado' : 'ya existía, sin cambios'}`);
   }
 
+  // Presskits de server/data/presskits.js: solo si el artista aún no tiene uno (sin bio ni fotos).
+  for (const pk of presskits) {
+    const artist = await Artist.findOne({ slug: pk.slug });
+    if (!artist) continue;
+    const p = artist.presskit;
+    if (p?.bio || p?.bioFull || p?.photos?.length) {
+      console.log(`Presskit: ${artist.name} → ya tiene uno, sin cambios`);
+      continue;
+    }
+    const { booking = {}, ...rest } = pk.presskit;
+    applyPresskit(artist, { ...rest, bookingName: booking.name, bookingEmail: booking.email, bookingPhone: booking.phone });
+    if (!artist.socials?.length && pk.socials) artist.socials = pk.socials.map(toLink);
+
+    const notes = [];
+    // Foto de perfil si no tiene una guardada en la base.
+    const hasDbPhoto = artist.photo?.startsWith('/api/photos/') && (await Photo.exists({ artist: artist._id }));
+    if (pk.profilePhoto && !hasDbPhoto) {
+      try {
+        const { type, buffer } = await download(pk.profilePhoto, 600 * 1024);
+        await Photo.findOneAndUpdate({ artist: artist._id }, { type, data: buffer }, { upsert: true });
+        artist.photo = `/api/photos/${artist._id}?v=${Date.now()}`;
+        notes.push('foto de perfil');
+      } catch (err) {
+        notes.push(`sin foto de perfil (${err.message})`);
+      }
+    }
+    let ok = 0;
+    for (const url of pk.photos || []) {
+      try {
+        const { type, buffer } = await download(url, 2.5 * 1024 * 1024);
+        const doc = await PressPhoto.create({ artist: artist._id, type, data: buffer });
+        artist.presskit.photos.push({ id: doc._id, w: 0, h: 0 });
+        ok++;
+      } catch (err) {
+        notes.push(`foto no descargada (${err.message})`);
+      }
+    }
+    if (ok) notes.push(`${ok} fotos de prensa`);
+    await artist.save();
+    console.log(`Presskit: ${artist.name} → creado${notes.length ? ` (${notes.join(', ')})` : ''}`);
+  }
+
   // Crea las colecciones e índices (incluida "users", aún vacía).
   // Eventos de server/data/events.js: solo se crean si no existen.
   for (const e of events) {
@@ -72,7 +127,7 @@ try {
   }
 
   // Crea todas las colecciones e índices (también las de entradas, aunque estén vacías).
-  const models = [Label, Artist, User, Photo, Event, EventImage, TicketType, Order, Proof, Ticket];
+  const models = [Label, Artist, User, Photo, PressPhoto, Event, EventImage, TicketType, Order, Proof, Ticket];
   for (const M of models) {
     await M.createCollection().catch((e) => {
       if (e?.codeName !== 'NamespaceExists') throw e;
