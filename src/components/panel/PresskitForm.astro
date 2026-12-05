@@ -2,6 +2,9 @@
 /* Presskit: lo usa el artista (/panel/presskit) y el admin (/panel/artistas/slug/presskit). */
 import LinksEditor from './LinksEditor.astro';
 import PressPhotos from './PressPhotos.astro';
+import GearArt from '../GearArt.astro';
+import { GEAR, PLAYERS, MIXERS, LIVE } from '../../lib/gear.js';
+const kinds = ['player', 'player-touch', 'turntable', 'mixer', 'mixer-xone', 'controller', 'controller-small', 'laptop'];
 const { pk, slug, apiUrl, photosUrl } = Astro.props;
 ---
 <PressPhotos photos={pk.photos} url={photosUrl} />
@@ -35,7 +38,74 @@ const { pk, slug, apiUrl, photosUrl } = Astro.props;
 
   <span class="form-label">Trayectoria</span>
   <label>Clubes y fiestas donde has tocado (uno por línea)<textarea name="venues" rows="5" placeholder={'Radikals, Santiago\nLa Fabrika, Rancagua'}>{pk.venues}</textarea></label>
-  <label>Rider técnico (opcional)<textarea name="rider" rows="5" maxlength="4000" placeholder={'2× CDJ-3000 + DJM-900NXS2\nMonitor de cabina'}>{pk.rider}</textarea></label>
+
+  <span class="form-label">Rider técnico</span>
+  <div class="gear-pick">
+    <div class="gear-card" data-gear-preview data-kind={PLAYERS[pk.gearPlayers]?.kind || ''}>
+      {kinds.slice(0, 3).map((k) => <GearArt kind={k} class={`ga-${k}`} />)}
+      <span class="gear-empty">Sin reproductores</span>
+    </div>
+    <div class="gear-fields">
+      <label>Reproductores
+        <select name="gearPlayers" data-gear-select>
+          <option value="">Sin especificar</option>
+          {GEAR.players.map((g) => (
+            <optgroup label={g.brand}>
+              {g.items.map(([key, model]) => <option value={key} data-kind={g.kind} selected={key === pk.gearPlayers}>{g.brand} {model}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label>Cantidad
+        <select name="gearQty">
+          {[1, 2, 3, 4].map((n) => <option value={String(n)} selected={n === pk.gearQty}>{n}</option>)}
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="gear-pick">
+    <div class="gear-card" data-gear-preview data-kind={MIXERS[pk.gearMixer]?.kind || ''}>
+      {kinds.slice(3, 5).map((k) => <GearArt kind={k} class={`ga-${k}`} />)}
+      <span class="gear-empty">Sin mixer</span>
+    </div>
+    <div class="gear-fields">
+      <label>Mixer
+        <select name="gearMixer" data-gear-select>
+          <option value="">Sin especificar</option>
+          {GEAR.mixers.map((g) => (
+            <optgroup label={g.brand}>
+              {g.items.map(([key, model]) => <option value={key} data-kind={g.kind} selected={key === pk.gearMixer}>{g.brand} {model}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="gear-pick">
+    <div class="gear-card" data-gear-preview data-kind={LIVE[pk.gearLive]?.kind || ''}>
+      {kinds.slice(5).map((k) => <GearArt kind={k} class={`ga-${k}`} />)}
+      <span class="gear-empty">Sin live</span>
+    </div>
+    <div class="gear-fields">
+      <label>Live / controlador
+        <select name="gearLive" data-gear-select>
+          <option value="">Sin especificar</option>
+          {GEAR.live.map((g, i) => (
+            <optgroup label={['Traktor · controladores', 'Traktor · módulos', 'Traktor · software'][i] || g.brand}>
+              {g.items.map(([key, model]) => <option value={key} data-kind={g.kind} selected={key === pk.gearLive}>{g.brand} {model}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label>Cantidad
+        <select name="gearLiveQty">
+          {[1, 2, 3, 4].map((n) => <option value={String(n)} selected={n === pk.gearLiveQty}>{n}</option>)}
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="gearLiveOwn" checked={pk.gearLiveOwn} /> Lo lleva el artista</label>
+    </div>
+  </div>
+  <label>Notas del rider (opcional)<textarea name="rider" rows="4" maxlength="4000" placeholder={'Monitores de cabina a la altura del DJ\nConexión USB y Rekordbox actualizado'}>{pk.rider}</textarea></label>
 
   <span class="form-label">Booking</span>
   <div class="form-2">

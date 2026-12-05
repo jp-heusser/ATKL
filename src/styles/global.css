@@ -1477,6 +1477,47 @@ a.btn-ghost { text-align: center; }
 .pk-car-nav button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .pk-car-nav button:disabled { opacity: 0.3; cursor: default; }
 
+/* Rider técnico: equipos con dibujo */
+.gear-art { display: block; width: 100%; height: auto; color: var(--soft); }
+.gear-art .ga-accent { stroke: var(--accent); }
+.gear-art .ga-fill { fill: var(--accent); stroke: var(--accent); }
+.gear-art .ga-screen { fill: rgba(var(--accent-rgb), 0.12); stroke: var(--accent); }
+.pk-gear { display: grid; gap: 12px; margin-bottom: 14px; }
+@media (min-width: 760px) { .pk-gear { grid-template-columns: 3fr 2fr; } }
+.pk-gear-item {
+  display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 4px;
+  background: radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.14), transparent 65%), var(--panel);
+}
+.pk-gear-art { display: flex; justify-content: center; align-items: flex-end; gap: 8px; min-height: 120px; }
+.pk-gear-art .gear-art { width: auto; height: 150px; max-width: calc((100% - 24px) / var(--n, 2)); flex: 0 1 auto; }
+.pk-gear-art:has(.gear-art:nth-child(3)) { --n: 3; }
+.pk-gear-art:has(.gear-art:nth-child(4)) { --n: 4; }
+.pk-gear-mixer .gear-art { max-width: 60%; }
+.pk-gear-art .gear-wide { height: 120px; }
+.pk-gear-live { grid-column: 1 / -1; }
+@media (min-width: 760px) { .pk-gear:has(.pk-gear-live):not(:has(.pk-gear-item:nth-child(2))) { grid-template-columns: 1fr; } }
+.pk-gear-item figcaption { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.pk-gear-qty { font: 800 22px/1 var(--display); color: var(--accent); }
+.pk-gear-model { font: 800 24px/1.1 var(--display); text-transform: uppercase; color: var(--strong); }
+.pk-gear-brand { width: 100%; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute); }
+
+.gear-pick { display: flex; gap: 12px; align-items: center; }
+.gear-card {
+  flex: none; display: grid; place-items: center; width: 88px; height: 100px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
+}
+.gear-card .gear-art { display: none; width: 100%; height: 100%; grid-area: 1 / 1; }
+.gear-card .gear-empty { grid-area: 1 / 1; font-size: 11px; text-align: center; color: var(--mute); }
+.gear-card:not([data-kind='']) .gear-empty { display: none; }
+.gear-card[data-kind='player'] .ga-player, .gear-card[data-kind='player-touch'] .ga-player-touch,
+.gear-card[data-kind='turntable'] .ga-turntable, .gear-card[data-kind='mixer'] .ga-mixer,
+.gear-card[data-kind='mixer-xone'] .ga-mixer-xone, .gear-card[data-kind='controller'] .ga-controller,
+.gear-card[data-kind='controller-small'] .ga-controller-small, .gear-card[data-kind='laptop'] .ga-laptop { display: block; }
+.gear-fields { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.gear-fields label { flex: 1 1 160px; }
+.gear-fields label:has([name='gearQty']), .gear-fields label:has([name='gearLiveQty']) { flex: 0 0 90px; }
+.gear-fields .check { flex-basis: 100%; }
+
 /* Panel: carátula de un lanzamiento */
 .le-cover { display: flex; gap: 8px; align-items: center; }
 .le-cover img { width: 40px; height: 40px; object-fit: cover; border-radius: 2px; border: 1px solid var(--line); flex: none; }

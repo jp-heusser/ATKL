@@ -3,6 +3,7 @@ import Artist from './models/Artist.js';
 import PressPhoto from './models/PressPhoto.js';
 import { cleanLinks, plainLinks, str } from './util.js';
 import { parseImage } from './photos.js';
+import { PLAYERS, MIXERS, LIVE } from '../src/lib/gear.js';
 
 export const MAX_PRESS_PHOTOS = 10;
 const PRESS_MAX_BYTES = 2.5 * 1024 * 1024;
@@ -37,6 +38,12 @@ export function presskitForm(artist) {
     videos: links(p.videos),
     venues: (p.venues || []).join('\n'),
     rider: p.rider || '',
+    gearPlayers: p.gear?.players || '',
+    gearQty: p.gear?.playersQty || 2,
+    gearMixer: p.gear?.mixer || '',
+    gearLive: p.gear?.live || '',
+    gearLiveQty: p.gear?.liveQty || 1,
+    gearLiveOwn: p.gear?.liveOwn !== false,
     bookingName: p.booking?.name || '',
     bookingEmail: p.booking?.email || '',
     bookingPhone: p.booking?.phone || '',
@@ -112,11 +119,50 @@ export function applyPresskit(artist, body = {}) {
   if (body.sets !== undefined) p.sets = cleanLinks(body.sets);
   if (body.videos !== undefined) p.videos = cleanLinks(body.videos);
   if (body.releases !== undefined) p.releases = cleanReleases(body.releases);
+  if (body.gearPlayers !== undefined) p.gear.players = String(body.gearPlayers);
+  if (body.gearMixer !== undefined) p.gear.mixer = String(body.gearMixer);
+  if (body.gearLive !== undefined) p.gear.live = String(body.gearLive);
+  if (typeof body.gearLiveOwn === 'boolean') p.gear.liveOwn = body.gearLiveOwn;
+  for (const [k, f, what] of [['gearQty', 'playersQty', 'reproductores'], ['gearLiveQty', 'liveQty', 'equipos live']]) {
+    if (body[k] === undefined) continue;
+    const n = Number(body[k]);
+    if (!Number.isInteger(n) || n < 1 || n > 4) throw bad(`La cantidad de ${what} debe ser de 1 a 4`);
+    p.gear[f] = n;
+  }
   for (const [k, f] of [['bookingName', 'name'], ['bookingEmail', 'email'], ['bookingPhone', 'phone']]) {
     const v = str(body[k]);
     if (v !== undefined) p.booking[f] = f === 'email' ? v.toLowerCase() : v;
   }
   if (typeof body.published === 'boolean') p.published = body.published;
+}
+
+// Reconoce equipos escritos en el rider ("2x CDJ-3000 + DJM-900NXS2") → { players, playersQty, mixer, live }.
+export function gearFromText(text = '') {
+  const t = String(text).toLowerCase().replace(/[\s_]+/g, ' ');
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const flat = t.replace(/[^a-z0-9]/g, '');
+  // Nombre corto: sin "(…)", "Prime" ni "Kontrol" (ej. "SC6000M Prime" → sc6000m, "Kontrol S4 MK3" → s4mk3).
+  const core = (g) => norm(g.model.replace(/\(.*\)/, '').replace(/\b(prime|kontrol)\b/gi, ''));
+  const find = (cat) =>
+    Object.values(cat)
+      .sort((a, b) => core(b).length - core(a).length) // CDJ-3000X antes que CDJ-3000
+      .find((g) => flat.includes(core(g)));
+  const players = find(PLAYERS);
+  const mixer = find(MIXERS);
+  const live = find(LIVE);
+  if (!players && !mixer && !live) return null;
+  const qty = (g) => {
+    if (!g) return undefined;
+    const c = core(g).slice(0, 5).split('').join('[- ]?'); // letras del modelo, con guiones o espacios opcionales
+    const m = t.match(new RegExp(`(\\d)\\s*[x×]\\s*[a-z ]*${c}`));
+    const n = m ? Number(m[1]) : NaN;
+    return n >= 1 && n <= 4 ? n : undefined;
+  };
+  const out = {};
+  if (players) Object.assign(out, { players: players.key, playersQty: qty(players) || 2 });
+  if (mixer) out.mixer = mixer.key;
+  if (live) Object.assign(out, { live: live.key, liveQty: qty(live) || 1 });
+  return out;
 }
 
 /* ----- Fotos de prensa ----- */
@@ -168,6 +214,11 @@ export async function getPresskit(slug, user) {
     videos: links(p.videos),
     venues: p.venues || [],
     rider: p.rider || '',
+    gear: {
+      players: PLAYERS[p.gear?.players] ? { ...PLAYERS[p.gear.players], qty: p.gear.playersQty || 2 } : null,
+      mixer: MIXERS[p.gear?.mixer] || null,
+      live: LIVE[p.gear?.live] ? { ...LIVE[p.gear.live], qty: p.gear.liveQty || 1, own: p.gear.liveOwn !== false } : null,
+    },
     booking: { name: p.booking?.name || '', email: p.booking?.email || '', phone: p.booking?.phone || '' },
     pressUrl: p.pressUrl || '',
     photos: (p.photos || []).map(photoView),

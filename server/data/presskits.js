@@ -1,6 +1,7 @@
 /* Presskits iniciales que carga "npm run seed".
    Solo se cargan si el artista aún no tiene presskit (sin bio ni fotos): lo editado en el panel no se pisa.
    photos: URLs de imágenes (JPG, PNG o WebP) que el seed descarga y guarda en la base como fotos de prensa.
+   gear: equipos del rider (claves de src/lib/gear.js). Si el presskit ya existe y no tiene equipos, se completan.
    releases[].image: carátula (URL https). Si el presskit ya existe, solo se completan las carátulas que falten.
    profilePhoto: si el artista no tiene foto de perfil en la base, se usa esta. */
 export const presskits = [
@@ -85,7 +86,9 @@ export const presskits = [
         { url: 'https://www.youtube.com/watch?v=5f9nulyOq1o', label: 'Grooveroom x Deepa VOL 09 · Jeremías Hinojosa', embed: true },
       ],
       venues: ['Radikals, Santiago', 'Misa Chile, Santiago', 'Mimas Club', 'Grooveland Apocalypse · La Fabrika, Rancagua'],
-      rider: '',
+      rider: 'Monitores de cabina a la altura del DJ.',
+      // Rider (claves de src/lib/gear.js). Ghost no publica su rider: es el setup estándar de club; ajústalo en el panel.
+      gear: { players: 'cdj-3000', playersQty: 2, mixer: 'djm-900nxs2' },
       booking: { name: 'Ghost Collective', email: 'contact@ghost-collective.com', phone: '' },
       pressUrl: 'https://ghost-collective.com/jeremias-hinojosa',
     },

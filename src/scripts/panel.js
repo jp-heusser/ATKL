@@ -330,3 +330,11 @@ document.querySelectorAll('[data-press-photos]').forEach((box) => {
     }
   });
 });
+
+/* Rider: el dibujo cambia según el equipo elegido */
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest('[data-gear-select]');
+  if (!sel) return;
+  const card = sel.closest('.gear-pick')?.querySelector('[data-gear-preview]');
+  if (card) card.dataset.kind = sel.selectedOptions[0]?.dataset.kind || '';
+});

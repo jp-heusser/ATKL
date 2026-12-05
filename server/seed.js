@@ -17,7 +17,7 @@ import Photo from './models/Photo.js';
 import EventImage from './models/EventImage.js';
 import PressPhoto from './models/PressPhoto.js';
 import { presskits } from './data/presskits.js';
-import { applyPresskit, fillCovers } from './presskit.js';
+import { applyPresskit, fillCovers, gearFromText } from './presskit.js';
 import { events } from './data/events.js';
 import { saveEventImage, checkImageBuffer, parseImage } from './photos.js';
 import { label } from '../src/data/label.js';
@@ -75,15 +75,27 @@ try {
         const mine = p.releases.find((x) => !x.image && (x.url === r.url || x.label === r.label));
         if (mine) (mine.image = r.image), covers++;
       }
+      // Equipos del rider vacíos: desde el seed o, si no trae, desde el texto del rider que ya tenía.
+      let gearNote = '';
+      if (!p.gear?.players && !p.gear?.mixer && !p.gear?.live) {
+        const g = pk.presskit.gear || gearFromText(p.rider);
+        if (g && (g.players || g.mixer || g.live)) {
+          Object.assign(p.gear, g);
+          gearNote = ', rider completado';
+        }
+      }
       const before = p.releases.filter((x) => x.image).length;
       await fillCovers(artist); // las que falten, desde Spotify / SoundCloud / Bandcamp / Beatport
       covers += p.releases.filter((x) => x.image).length - before;
-      if (covers) await artist.save();
-      console.log(`Presskit: ${artist.name} → ya tiene uno${covers ? `, ${covers} carátulas agregadas` : ', sin cambios'}`);
+      if (covers || gearNote) await artist.save();
+      const what = `${covers ? `, ${covers} carátulas agregadas` : ''}${gearNote}`;
+      console.log(`Presskit: ${artist.name} → ya tiene uno${what || ', sin cambios'}`);
       continue;
     }
-    const { booking = {}, ...rest } = pk.presskit;
+    const { booking = {}, gear, ...rest } = pk.presskit;
     applyPresskit(artist, { ...rest, bookingName: booking.name, bookingEmail: booking.email, bookingPhone: booking.phone });
+    const g = gear || gearFromText(rest.rider);
+    if (g) Object.assign(artist.presskit.gear, g);
     if (!artist.socials?.length && pk.socials) artist.socials = pk.socials.map(toLink);
 
     const notes = [];

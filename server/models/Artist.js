@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { linkSchema } from './shared.js';
+import { PLAYERS, MIXERS, LIVE } from '../../src/lib/gear.js';
 
 const short = (max) => ({ type: String, trim: true, default: '', maxlength: max });
 const tags = (maxItems, maxLen, msg) => ({
@@ -29,7 +30,16 @@ const presskitSchema = new mongoose.Schema(
     releases: { type: [releaseSchema], default: [], validate: [(v) => v.length <= 40, 'Máximo 40 lanzamientos'] },
     videos: { type: [linkSchema], default: [], validate: [(v) => v.length <= 8, 'Máximo 8 videos'] },
     venues: tags(60, 100, 'Máximo 60 clubes o fiestas'),
-    rider: short(4000),
+    rider: short(4000), // notas del rider (monitores, conexiones, etc.)
+    // Equipos del rider (claves de src/lib/gear.js). Vacío = sin especificar.
+    gear: {
+      players: { type: String, default: '', enum: { values: ['', ...Object.keys(PLAYERS)], message: 'Reproductor no válido' } },
+      playersQty: { type: Number, default: 2, min: 1, max: 4 },
+      mixer: { type: String, default: '', enum: { values: ['', ...Object.keys(MIXERS)], message: 'Mixer no válido' } },
+      live: { type: String, default: '', enum: { values: ['', ...Object.keys(LIVE)], message: 'Equipo live no válido' } },
+      liveQty: { type: Number, default: 1, min: 1, max: 4 },
+      liveOwn: { type: Boolean, default: true }, // lo lleva el artista
+    },
     booking: {
       name: short(80),
       email: { ...short(120), match: [/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Correo de booking no válido'] },

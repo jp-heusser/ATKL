@@ -9,6 +9,7 @@ import { safe } from '../../../server/pages.js';
 import { getPresskit } from '../../../server/presskit.js';
 import { isValidLink, resolveLink } from '../../lib/platforms.js';
 import Icon from '../../components/Icon.astro';
+import GearArt from '../../components/GearArt.astro';
 import { photoUrl } from '../../lib/media.js';
 
 const slug = decodeURIComponent(Astro.params.slug || '').replace(/^#+/, '').toLowerCase();
@@ -44,7 +45,7 @@ const sections = [
   ['fotos', 'Fotos de prensa', pk.photos.length || pk.pressUrl],
   ['videos', 'Videos', videos.length],
   ['clubes', 'Clubes y fiestas', pk.venues.length],
-  ['rider', 'Rider técnico', pk.rider],
+  ['rider', 'Rider técnico', pk.rider || pk.gear.players || pk.gear.mixer || pk.gear.live],
   ['booking', 'Booking', hasBooking],
 ].filter(([, , has]) => has);
 const num = (id) => String(sections.findIndex(([k]) => k === id) + 1).padStart(2, '0');
@@ -209,10 +210,48 @@ if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0,
       </section>
     )}
 
-    {pk.rider && (
+    {(pk.rider || pk.gear.players || pk.gear.mixer || pk.gear.live) && (
       <section id="rider" class="pk-sec">
         <h2 class="pk-h"><span>{num('rider')}</span>{title('rider')}</h2>
-        <div class="pk-rider">{pk.rider}</div>
+        {(pk.gear.players || pk.gear.mixer || pk.gear.live) && (
+          <div class="pk-gear">
+            {pk.gear.players && (
+              <figure class="pk-gear-item">
+                <div class="pk-gear-art">
+                  {Array.from({ length: Math.min(pk.gear.players.qty, 4) }, () => <GearArt kind={pk.gear.players.kind} />)}
+                </div>
+                <figcaption>
+                  <span class="pk-gear-qty">{pk.gear.players.qty}×</span>
+                  <span class="pk-gear-model">{pk.gear.players.model}</span>
+                  <span class="pk-gear-brand">{pk.gear.players.brand}</span>
+                </figcaption>
+              </figure>
+            )}
+            {pk.gear.mixer && (
+              <figure class="pk-gear-item pk-gear-mixer">
+                <div class="pk-gear-art"><GearArt kind={pk.gear.mixer.kind} /></div>
+                <figcaption>
+                  <span class="pk-gear-qty">1×</span>
+                  <span class="pk-gear-model">{pk.gear.mixer.model}</span>
+                  <span class="pk-gear-brand">{pk.gear.mixer.brand}</span>
+                </figcaption>
+              </figure>
+            )}
+            {pk.gear.live && (
+              <figure class="pk-gear-item pk-gear-live">
+                <div class="pk-gear-art">
+                  {Array.from({ length: Math.min(pk.gear.live.qty, 4) }, () => <GearArt kind={pk.gear.live.kind} />)}
+                </div>
+                <figcaption>
+                  <span class="pk-gear-qty">{pk.gear.live.qty}×</span>
+                  <span class="pk-gear-model">{pk.gear.live.model}</span>
+                  <span class="pk-gear-brand">Native Instruments {pk.gear.live.brand} · Live{pk.gear.live.own ? ' · lo lleva el artista' : ''}</span>
+                </figcaption>
+              </figure>
+            )}
+          </div>
+        )}
+        {pk.rider && <div class="pk-rider">{pk.rider}</div>}
       </section>
     )}
 
