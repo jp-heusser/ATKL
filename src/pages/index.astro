@@ -30,8 +30,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, sta
   <main class="page">
     <header class="label-head">
       <div class="logo-wrap">
-        <img class="logo" src="/logo-atkl.webp" alt="" width="960" height="606" />
-        <img class="logo logo-ghost" src="/logo-atkl.webp" alt="" aria-hidden="true" />
+        <img class="logo" src="/logo-atkl.webp" alt="" width="880" height="556" fetchpriority="high" />
+        <img class="logo logo-ghost" src="/logo-atkl.webp" alt="" aria-hidden="true" width="880" height="556" decoding="async" />
       </div>
       <h1 class="label-name">{label.name}</h1>
       <p class="label-bio">{label.bio}</p>

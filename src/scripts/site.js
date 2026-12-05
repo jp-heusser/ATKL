@@ -1,7 +1,10 @@
 /* Comportamientos comunes de todas las páginas (sin librerías). */
 import { startLightning } from './lightning.js';
 
-startLightning();
+// Los rayos arrancan cuando la página ya cargó y el navegador está libre (no compiten con la carga).
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+if (document.readyState === 'complete') idle(startLightning);
+else window.addEventListener('load', () => idle(startLightning), { once: true });
 
 /* ---------- Tema claro / oscuro (siempre abre en oscuro) ---------- */
 const META = { light: '#f4f4f1', dark: '#000000' };
@@ -175,3 +178,25 @@ document.querySelectorAll('[data-carousel]').forEach((car) => {
     if (e.target.closest('[data-bc-close]')) close();
   });
 });
+
+/* ----- Aviso de estadísticas (Google Analytics) ----- */
+(() => {
+  const box = document.querySelector('[data-consent]');
+  if (!box || !window.__atklAnalytics) return;
+  let saved = null;
+  try {
+    saved = localStorage.getItem('atkl_consent');
+  } catch {}
+  if (saved) return;
+  box.hidden = false;
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-consent-answer]');
+    if (!b) return;
+    const yes = b.dataset.consentAnswer === 'yes';
+    try {
+      localStorage.setItem('atkl_consent', yes ? 'yes' : 'no');
+    } catch {}
+    if (yes && window.gtag) window.gtag('consent', 'update', { analytics_storage: 'granted' });
+    box.hidden = true;
+  });
+})();

@@ -1,5 +1,11 @@
 ---
 /* Estructura común: <head> con vista previa al compartir, fondo de rayos, botón de tema y pie. */
+// Fuentes alojadas en el propio sitio (sin pedirlas a Google Fonts: carga más rápida y sin bloquear la página).
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
 import '../styles/global.css';
 
 const {
@@ -13,6 +19,10 @@ const origin = Astro.site || Astro.url.origin;
 const canonical = new URL(Astro.url.pathname, origin).href;
 const ogImage = new URL(image, origin).href;
 const ld = jsonld && JSON.stringify(jsonld).replace(/</g, '\\u003c');
+// Google Analytics 4: solo con PUBLIC_GA_ID, en el dominio público y en páginas indexables (no panel, puerta ni pedidos).
+const gaId = /^G-[A-Z0-9]{4,20}$/.test(import.meta.env.PUBLIC_GA_ID || '') ? import.meta.env.PUBLIC_GA_ID : '';
+const gaHost = Astro.site?.hostname || '';
+const analytics = !!gaId && !noindex;
 ---
 <!doctype html>
 <html lang="es-CL" data-theme="dark" style="background:#000">
@@ -32,11 +42,30 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, '\\u003c');
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     {ld && <script type="application/ld+json" set:html={ld} />}
+    {analytics && (
+      <script is:inline define:vars={{ gaId, gaHost }}>
+        // Modo de consentimiento: sin cookies hasta que la persona acepta en el aviso.
+        if (!gaHost || location.hostname === gaHost) {
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () { dataLayer.push(arguments); };
+          var ok = null;
+          try { ok = localStorage.getItem('atkl_consent'); } catch (e) {}
+          gtag('consent', 'default', {
+            analytics_storage: ok === 'yes' ? 'granted' : 'denied',
+            ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+          });
+          gtag('js', new Date());
+          gtag('config', gaId);
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + gaId;
+          document.head.appendChild(s);
+          window.__atklAnalytics = true;
+        }
+      </script>
+    )}
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     <script is:inline>
       // Tema antes de pintar: oscuro por defecto; claro solo si se eligió con el botón.
       try {
@@ -58,6 +87,15 @@ const ld = jsonld && JSON.stringify(jsonld).replace(/</g, '\\u003c');
         <a href="/">ATKL Records</a> · {new Date().getFullYear()} · <a href="/acceso">Acceso</a>
       </footer>
     </div>
+    {analytics && (
+      <div class="consent" data-consent hidden role="region" aria-label="Aviso de estadísticas">
+        <p>Usamos Google Analytics para saber cuántas personas visitan el sitio. ¿Nos dejas guardar cookies de estadísticas?</p>
+        <div class="consent-actions">
+          <button type="button" class="btn-ghost" data-consent-answer="no">No, gracias</button>
+          <button type="button" class="btn-primary" data-consent-answer="yes">Aceptar</button>
+        </div>
+      </div>
+    )}
     <script>
       import '../scripts/site.js';
     </script>
