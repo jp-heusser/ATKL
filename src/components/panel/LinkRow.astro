@@ -17,6 +17,7 @@ const embed = allowEmbed && valid ? getEmbed(l.url) : null;
     {withImage && (
       <div class="le-cover">
         {l.image ? <img src={l.image} alt="" loading="lazy" data-cover-preview /> : <img alt="" hidden data-cover-preview />}
+        {l.bandcamp && <span class="le-bc" title="Se escucha en el presskit">▶ Bandcamp</span>}
         <input type="url" inputmode="url" placeholder="Carátula: https://… (vacío = automática)" value={l.image || ''} maxlength="500" data-f="image" aria-label="URL de la carátula" />
       </div>
     )}

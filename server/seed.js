@@ -70,10 +70,17 @@ try {
     if (p?.bio || p?.bioFull || p?.photos?.length) {
       // Ya existe: solo completa carátulas de lanzamientos que no tengan (mismo enlace o mismo nombre).
       let covers = 0;
+      const title = (l) => String(l || '').split(' · ')[0].trim().toLowerCase();
       for (const r of pk.presskit.releases || []) {
-        if (!r.image) continue;
-        const mine = p.releases.find((x) => !x.image && (x.url === r.url || x.label === r.label));
-        if (mine) (mine.image = r.image), covers++;
+        const mine = p.releases.find((x) => x.url === r.url || title(x.label) === title(r.label));
+        if (!mine) continue;
+        // Enlace de búsqueda puesto por un seed anterior → enlace real.
+        if (mine.url !== r.url && mine.url.startsWith('https://bandcamp.com/search')) {
+          Object.assign(mine, { url: r.url, label: r.label, bandcamp: '' });
+          covers++;
+        }
+        if (!mine.image && r.image) (mine.image = r.image), covers++;
+        if (!mine.bandcamp && r.bandcamp && mine.url === r.url) (mine.bandcamp = r.bandcamp), covers++;
       }
       // Equipos del rider vacíos: desde el seed o, si no trae, desde el texto del rider que ya tenía.
       let gearNote = '';
@@ -88,7 +95,7 @@ try {
       await fillCovers(artist); // las que falten, desde Spotify / SoundCloud / Bandcamp / Beatport
       covers += p.releases.filter((x) => x.image).length - before;
       if (covers || gearNote) await artist.save();
-      const what = `${covers ? `, ${covers} carátulas agregadas` : ''}${gearNote}`;
+      const what = `${covers ? `, ${covers} lanzamientos actualizados` : ''}${gearNote}`;
       console.log(`Presskit: ${artist.name} → ya tiene uno${what || ', sin cambios'}`);
       continue;
     }
@@ -97,6 +104,7 @@ try {
     const g = gear || gearFromText(rest.rider);
     if (g) Object.assign(artist.presskit.gear, g);
     if (!artist.socials?.length && pk.socials) artist.socials = pk.socials.map(toLink);
+    if (!artist.city && pk.city) artist.city = pk.city;
 
     const notes = [];
     // Foto de perfil si no tiene una guardada en la base.

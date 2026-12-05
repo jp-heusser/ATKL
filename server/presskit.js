@@ -19,7 +19,7 @@ const splitList = (v, sep = /[,\n]/) => {
     .filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
 };
 
-const releasesOut = (l) => plainLinks(l).map((x, i) => ({ ...x, image: l[i].image || '' }));
+const releasesOut = (l) => plainLinks(l).map((x, i) => ({ ...x, image: l[i].image || '', bandcamp: l[i].bandcamp || '' }));
 const links = (l) => (l || []).map((x) => ({ url: x.url, label: x.label || '', icon: x.icon || '', embed: !!x.embed }));
 
 // Datos para el formulario del panel.
@@ -55,14 +55,20 @@ export function presskitForm(artist) {
 export const photoView = (ph) => ({ id: String(ph.id), url: `/api/press-photos/${ph.id}`, w: ph.w || 0, h: ph.h || 0 });
 
 // Lanzamientos: como enlaces, más la carátula (vacía o https://).
-function cleanReleases(list) {
+// prev: lanzamientos anteriores, para conservar el reproductor de Bandcamp de los que no cambiaron de enlace.
+const BC_ID = /^(album|track)=\d{1,12}$/;
+function cleanReleases(list, prev = []) {
+  const known = new Map(prev.map((r) => [r.url, r.bandcamp || '']));
   const raw = (Array.isArray(list) ? list : []).filter((e) => String(e?.url ?? '').trim());
   return cleanLinks(raw).map((l, i) => {
     const image = String(raw[i]?.image ?? '').trim();
     if (image && !/^https:\/\/\S+$/.test(image)) throw bad(`La carátula de «${l.label || l.url}» debe ser una URL https://`);
-    return { ...l, embed: false, image };
+    const given = String(raw[i]?.bandcamp ?? '');
+    const bandcamp = BC_ID.test(given) ? given : isBandcamp(l.url) ? known.get(l.url) || '' : '';
+    return { ...l, embed: false, image, bandcamp };
   });
 }
+const isBandcamp = (url) => /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/(album|track)\//i.test(url);
 
 /* Carátula automática: si un lanzamiento no tiene, se busca en la plataforma (Spotify, SoundCloud, Bandcamp, Beatport).
    Solo esos dominios, con tiempo límite; si falla, queda sin carátula. */
@@ -72,34 +78,44 @@ const OEMBED = [
 ];
 const OG_PAGE = /^https:\/\/([a-z0-9-]+\.bandcamp\.com\/(album|track)\/|www\.beatport\.com\/(release|track)\/)/i;
 
-async function findCover(url) {
-  const get = (u) => fetch(u, { signal: AbortSignal.timeout(5000), redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (ATKL presskit)' } });
+async function findRelease(url) {
+  const get = (u) => fetch(u, { signal: AbortSignal.timeout(6000), redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (ATKL presskit)' } });
   const oe = OEMBED.find(([re]) => re.test(url));
   if (oe) {
     const r = await get(oe[1](url));
-    if (!r.ok) return '';
+    if (!r.ok) return {};
     const j = await r.json();
-    return typeof j.thumbnail_url === 'string' && j.thumbnail_url.startsWith('https://') ? j.thumbnail_url : '';
+    return { image: typeof j.thumbnail_url === 'string' && j.thumbnail_url.startsWith('https://') ? j.thumbnail_url : '' };
   }
-  if (OG_PAGE.test(url)) {
-    const r = await get(url);
-    if (!r.ok) return '';
-    const html = (await r.text()).slice(0, 300000);
-    const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["'](https:\/\/[^"']+)["']/i);
-    return m ? m[1].replace(/&amp;/g, '&') : '';
+  if (!OG_PAGE.test(url)) return {};
+  const r = await get(url);
+  if (!r.ok) return {};
+  const html = (await r.text()).slice(0, 600000);
+  const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["'](https:\/\/[^"']+)["']/i);
+  const out = { image: m ? m[1].replace(/&amp;/g, '&') : '' };
+  if (isBandcamp(url)) {
+    // El id sale del reproductor oficial (og:video) o de los datos de la página.
+    const v = html.match(/EmbeddedPlayer\/(?:v=2\/)?(album|track)=(\d{1,12})/);
+    const d = html.replace(/&quot;/g, '"').match(/"item_type"\s*:\s*"([at])"\s*,\s*"item_id"\s*:\s*(\d{1,12})/);
+    if (v) out.bandcamp = `${v[1]}=${v[2]}`;
+    else if (d) out.bandcamp = `${d[1] === 'a' ? 'album' : 'track'}=${d[2]}`;
   }
-  return '';
+  return out;
 }
 
+// Completa carátulas y reproductores de Bandcamp que falten (al guardar y en el seed).
 export async function fillCovers(artist) {
-  const missing = (artist.presskit.releases || []).filter((r) => !r.image).slice(0, 12);
+  const todo = (artist.presskit.releases || [])
+    .filter((r) => !r.image || (isBandcamp(r.url) && !r.bandcamp))
+    .slice(0, 12);
   await Promise.all(
-    missing.map(async (r) => {
+    todo.map(async (r) => {
       try {
-        const img = await findCover(r.url);
-        if (img && img.length <= 500) r.image = img;
+        const found = await findRelease(r.url);
+        if (!r.image && found.image && found.image.length <= 500) r.image = found.image;
+        if (!r.bandcamp && found.bandcamp) r.bandcamp = found.bandcamp;
       } catch {
-        /* sin carátula */
+        /* queda como estaba */
       }
     }),
   );
@@ -118,7 +134,7 @@ export function applyPresskit(artist, body = {}) {
   if (body.venues !== undefined) p.venues = splitList(body.venues, /\n/);
   if (body.sets !== undefined) p.sets = cleanLinks(body.sets);
   if (body.videos !== undefined) p.videos = cleanLinks(body.videos);
-  if (body.releases !== undefined) p.releases = cleanReleases(body.releases);
+  if (body.releases !== undefined) p.releases = cleanReleases(body.releases, p.releases || []);
   if (body.gearPlayers !== undefined) p.gear.players = String(body.gearPlayers);
   if (body.gearMixer !== undefined) p.gear.mixer = String(body.gearMixer);
   if (body.gearLive !== undefined) p.gear.live = String(body.gearLive);

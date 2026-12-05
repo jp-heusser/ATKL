@@ -2,7 +2,10 @@
    Solo se cargan si el artista aún no tiene presskit (sin bio ni fotos): lo editado en el panel no se pisa.
    photos: URLs de imágenes (JPG, PNG o WebP) que el seed descarga y guarda en la base como fotos de prensa.
    gear: equipos del rider (claves de src/lib/gear.js). Si el presskit ya existe y no tiene equipos, se completan.
-   releases[].image: carátula (URL https). Si el presskit ya existe, solo se completan las carátulas que falten.
+   releases[].image: carátula (URL https). releases[].bandcamp: reproductor ("album=ID").
+   Si el presskit ya existe, solo se completan carátulas y reproductores que falten, y se cambian los enlaces de búsqueda
+   de Bandcamp por el enlace real cuando el seed lo tiene (mismo título).
+   city: ciudad del artista, solo si no tiene una.
    profilePhoto: si el artista no tiene foto de perfil en la base, se usa esta. */
 export const presskits = [
   {
@@ -73,9 +76,9 @@ export const presskits = [
       ],
       releases: [
         { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Looper+EP', label: 'Looper EP', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1201025740_5.jpg' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Red+Star', label: 'Red Star · SGR006', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1903368741_5.jpg' },
+        { url: 'https://southgr.bandcamp.com/album/sgr006-jeremias-hinojosa-red-star', label: 'Red Star · South Groove · 2025', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1903368741_5.jpg', bandcamp: 'album=1800011095' },
         { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Seduction+EP', label: 'Seduction EP', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1510864705_5.jpg' },
-        { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Passionate+Impulse', label: 'Passionate Impulse', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a2790996624_5.jpg' },
+        { url: 'https://conceptualformula.bandcamp.com/album/passionate-impulse', label: 'Passionate Impulse · Conceptual Formula · 2023', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a2790996624_5.jpg', bandcamp: 'album=257769250' },
         { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Extradose', label: 'Extradose · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a4132419328_5.jpg' },
         { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Mullet+Boy', label: 'Mullet Boy · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a3288799782_5.jpg' },
         { url: 'https://bandcamp.com/search?q=Jeremias+Hinojosa+Flame', label: 'Flame · track', icon: 'bandcamp', image: 'https://f4.bcbits.com/img/a1115631150_5.jpg' },
@@ -99,5 +102,45 @@ export const presskits = [
       'https://media.ghost-collective.com/ghost-collective/073cbb1e-56f4-44c3-8114-330abcfd8e2f/1792021896477-36fc1eb6-dddf-4650-85e1-c6ca13fc5a1f.webp',
       'https://media.ghost-collective.com/ghost-collective/073cbb1e-56f4-44c3-8114-330abcfd8e2f/1792022641769-92fd2f10-760d-4042-8a7b-88319f8dc535.webp',
     ],
+  },
+  {
+    slug: 'dkstle',
+    city: 'Santiago',
+    socials: [
+      'https://www.instagram.com/dkstle/',
+      'https://soundcloud.com/dkstle',
+      'https://www.facebook.com/dkstledj/',
+      'https://esponsor.com/dkstle',
+    ],
+    profilePhoto: 'https://media.esponsor.com/media/public/images/09nx2p2mjn/conversions/phpwYUWRt-web.webp',
+    presskit: {
+      published: true,
+      tagline: 'Bajos potentes, texturas crudas y distorsionadas: techno industrial desde Santiago',
+      genres: ['Industrial Techno', 'Hard Techno', 'Breaks', 'Drum & Bass'],
+      bio:
+        'DKSTLE (Daniella Castillo) es DJ de Santiago de Chile. Su sonido se mueve entre bajos potentes, atmósferas hipnóticas y texturas crudas y distorsionadas: música estridente, oscura y envolvente para la pista.',
+      bioFull:
+        'DKSTLE es el proyecto de Daniella Castillo, DJ santiaguina que empezó a mezclar a los 14 años y se dedica profesionalmente desde 2016, con presentaciones a lo largo de Chile.\n\n' +
+        'Sus sets van del techno industrial más pesado a los breaks acelerados y el drum and bass, pasando de texturas frías y ásperas a momentos de pura energía. Su gusto por el hardcore punk y el metal extremo explica buena parte de esa crudeza.\n\n' +
+        'Fue residente de Espacio 93, parte de Click Artist Agency (2019) y del colectivo Ecosystem Productions (2020), y co-conductora de «The Outsiders» junto a ANATTA en Fnoob Techno Radio. Grabó el Dactilar Podcast Vol.2 / 004.\n\n' +
+        'Además de DJ es instructora de DJ, cantante y artista multidisciplinaria.',
+      formats: ['DJ set', 'Clases de DJ'],
+      affiliations: ['ATKL Records', 'Ecosystem Productions', 'Fnoob Techno Radio · The Outsiders'],
+      sets: [
+        { url: 'https://soundcloud.com/dkstle', label: 'Sets en SoundCloud' },
+        { url: 'https://soundcloud.com/search?q=Dactilar%20Podcast%20Dkstle', label: 'Dactilar Podcast Vol.2 / 004', icon: 'soundcloud' },
+        { url: 'https://soundcloud.com/search?q=The%20Outsiders%20Dkstle%20Anatta', label: 'The Outsiders · Fnoob Techno Radio', icon: 'soundcloud' },
+      ],
+      releases: [],
+      videos: [
+        { url: 'https://www.youtube.com/watch?v=Ae-RhaWq5oU', label: 'Tripticon · After Infinito IV · 2019', embed: true },
+        { url: 'https://www.youtube.com/watch?v=nKiXdMkbhOc', label: 'DJ set en Espacio 93 · Estudio Ventana', embed: true },
+      ],
+      venues: ['Espacio 93, Santiago (residente)', 'After Infinito IV · Tripticon, Santiago', 'Fnoob Techno Radio (online)'],
+      rider: '',
+      booking: { name: 'ATKL Records', email: '', phone: '' },
+      pressUrl: 'https://esponsor.com/dkstle',
+    },
+    photos: ['https://media.esponsor.com/media/public/images/09nx2p2mjn/conversions/phpwYUWRt-web.webp'],
   },
 ];

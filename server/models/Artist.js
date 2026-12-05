@@ -13,6 +13,8 @@ const tags = (maxItems, maxLen, msg) => ({
 const releaseSchema = linkSchema.clone();
 releaseSchema.add({
   image: { type: String, trim: true, default: '', maxlength: 500, match: [/^$|^https:\/\//, 'La carátula debe ser una URL https://'] },
+  // Reproductor de Bandcamp: "album=123" o "track=456" (se obtiene solo al guardar un enlace de Bandcamp).
+  bandcamp: { type: String, default: '', match: [/^$|^(album|track)=\d{1,12}$/, 'Reproductor de Bandcamp no válido'] },
 });
 
 /* Presskit: ficha para bookers y prensa (/slug/presskit). Las fotos de prensa se guardan en "pressphotos";

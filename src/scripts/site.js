@@ -135,3 +135,43 @@ document.querySelectorAll('[data-carousel]').forEach((car) => {
   window.addEventListener('resize', update);
   update();
 });
+
+/* ----- Reproductor de Bandcamp (lanzamientos del presskit) ----- */
+document.querySelectorAll('[data-carousel]').forEach((car) => {
+  const box = car.querySelector('[data-bc-player]');
+  if (!box) return;
+  const frame = box.querySelector('[data-bc-frame]');
+  const hex = (v) => {
+    // color de acento actual (rojo en oscuro, celeste en claro) → "e8303a"
+    const c = document.createElement('i');
+    c.style.color = v;
+    document.body.append(c);
+    const m = getComputedStyle(c).color.match(/\d+/g) || [232, 48, 58];
+    c.remove();
+    return m.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+  };
+  const close = () => {
+    box.hidden = true;
+    frame.src = 'about:blank';
+    car.querySelectorAll('.is-playing').forEach((el) => el.classList.remove('is-playing'));
+  };
+  car.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bc]');
+    if (b) {
+      if (b.classList.contains('is-playing')) return close();
+      const css = getComputedStyle(document.documentElement);
+      const light = document.documentElement.dataset.theme === 'light';
+      const id = b.dataset.bc;
+      if (!/^(album|track)=\d+$/.test(id)) return;
+      frame.src =
+        `https://bandcamp.com/EmbeddedPlayer/${id}/size=large/bgcol=${light ? 'ffffff' : '0a0a0a'}` +
+        `/linkcol=${hex(css.getPropertyValue('--accent').trim() || '#e8303a')}/tracklist=false/artwork=small/transparent=true/`;
+      frame.title = `Reproductor de Bandcamp: ${b.dataset.bcTitle || ''}`;
+      car.querySelectorAll('.is-playing').forEach((el) => el.classList.remove('is-playing'));
+      b.classList.add('is-playing');
+      box.hidden = false;
+      box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    if (e.target.closest('[data-bc-close]')) close();
+  });
+});

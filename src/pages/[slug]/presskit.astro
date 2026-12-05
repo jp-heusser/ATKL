@@ -22,7 +22,7 @@ const sets = valid(pk.sets);
 const releases = valid(pk.releases).map((r) => {
   const info = resolveLink(r);
   const [title, ...rest] = (r.label || info.name).split(' · ');
-  return { ...r, info, title, meta: [...rest, info.detail].filter(Boolean).join(' · ') };
+  return { ...r, info, title, meta: rest.join(' · ') || info.detail || '' };
 });
 const videos = valid(pk.videos);
 const paras = (t) => t.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
@@ -150,20 +150,30 @@ if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0,
           <ul class="pk-car-track" data-car-track>
             {releases.map((r) => (
               <li class="pk-rel">
-                <a href={r.url} target="_blank" rel="noopener noreferrer">
-                  <span class="pk-rel-cover">
-                    {r.image ? (
-                      <img src={r.image} alt={`Carátula de ${r.title}`} loading="lazy" referrerpolicy="no-referrer" width="500" height="500" onerror="this.remove()" />
-                    ) : null}
+                {r.bandcamp ? (
+                  <button type="button" class="pk-rel-cover" data-bc={r.bandcamp} data-bc-title={r.title} aria-label={`Escuchar ${r.title}`}>
+                    {r.image && <img src={r.image} alt="" loading="lazy" referrerpolicy="no-referrer" width="500" height="500" onerror="this.remove()" />}
                     <span class="pk-rel-ph" aria-hidden="true"><Icon icon={r.info.icon} badge={r.info.badge} size={44} /></span>
-                    <span class="pk-rel-play" aria-hidden="true">↗</span>
-                  </span>
+                    <span class="pk-rel-play is-play" aria-hidden="true">▶</span>
+                  </button>
+                ) : (
+                  <a class="pk-rel-cover" href={r.url} target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
+                    {r.image && <img src={r.image} alt="" loading="lazy" referrerpolicy="no-referrer" width="500" height="500" onerror="this.remove()" />}
+                    <span class="pk-rel-ph"><Icon icon={r.info.icon} badge={r.info.badge} size={44} /></span>
+                    <span class="pk-rel-play">↗</span>
+                  </a>
+                )}
+                <a class="pk-rel-text" href={r.url} target="_blank" rel="noopener noreferrer">
                   <span class="pk-rel-title">{r.title}</span>
                   <span class="pk-rel-meta">{r.meta}</span>
                 </a>
               </li>
             ))}
           </ul>
+          <div class="pk-player" data-bc-player hidden>
+            <iframe title="Reproductor de Bandcamp" loading="lazy" allow="autoplay" data-bc-frame></iframe>
+            <button type="button" class="pk-player-close" data-bc-close aria-label="Cerrar reproductor">✕</button>
+          </div>
           <div class="pk-car-nav" data-car-nav hidden>
             <button type="button" data-car="-1" aria-label="Anteriores">←</button>
             <button type="button" data-car="1" aria-label="Siguientes">→</button>
