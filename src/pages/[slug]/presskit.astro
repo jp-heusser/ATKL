@@ -1,0 +1,195 @@
+---
+/* Presskit de un artista: /desmont-landvik/presskit
+   Sin publicar solo lo ve quien puede editarlo, con ?preview (el panel abre ese enlace). */
+import Base from '../../layouts/Base.astro';
+import LinkItem from '../../components/LinkItem.astro';
+import SocialIcons from '../../components/SocialIcons.astro';
+import Avatar from '../../components/Avatar.astro';
+import { safe } from '../../../server/pages.js';
+import { getPresskit } from '../../../server/presskit.js';
+import { isValidLink } from '../../lib/platforms.js';
+import { photoUrl } from '../../lib/media.js';
+
+const slug = decodeURIComponent(Astro.params.slug || '').replace(/^#+/, '').toLowerCase();
+const pk = await safe(() => getPresskit(slug, Astro.locals.user), null);
+if (!pk) return Astro.rewrite('/404');
+
+const { artist } = pk;
+const valid = (l) => l.filter(isValidLink);
+const sets = valid(pk.sets);
+const releases = valid(pk.releases);
+const videos = valid(pk.videos);
+const paras = (t) => t.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+const cover = pk.photos[0];
+const facts = [
+  ['Base', artist.city],
+  ['Rol', artist.role],
+  ['Formatos', pk.formats.join(' · ')],
+  ['Sonido', pk.genres.join(' · ')],
+  ['Sellos y colectivos', pk.affiliations.join(' · ')],
+].filter(([, v]) => v);
+const booking = pk.booking;
+const hasBooking = booking.email || booking.phone;
+
+// Secciones con contenido, numeradas en orden.
+const sections = [
+  ['bio', 'Bio', pk.bio || pk.bioFull || facts.length],
+  ['sets', 'Sets', sets.length],
+  ['musica', 'Lanzamientos', releases.length],
+  ['fotos', 'Fotos de prensa', pk.photos.length || pk.pressUrl],
+  ['videos', 'Videos', videos.length],
+  ['clubes', 'Clubes y fiestas', pk.venues.length],
+  ['rider', 'Rider técnico', pk.rider],
+  ['booking', 'Booking', hasBooking],
+].filter(([, , has]) => has);
+const num = (id) => String(sections.findIndex(([k]) => k === id) + 1).padStart(2, '0');
+const title = (id) => sections.find(([k]) => k === id)[1];
+
+const description = pk.tagline || pk.bio.slice(0, 160) || `Presskit de ${artist.name} — ATKL Records`;
+const ogImage = cover ? cover.url : artist.photo ? photoUrl(artist.photo) : undefined;
+if (!pk.preview) Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+---
+<Base title={`${artist.name} — Presskit · ATKL Records`} description={description} image={ogImage} noindex={pk.preview}>
+  <main class="page pk">
+    <nav class="back pk-top">
+      <a href={`/${artist.slug}`}>← {artist.name}</a>
+      <a href="/" class="pk-brand">ATKL Records</a>
+    </nav>
+    {pk.preview && <p class="pk-preview" role="status">Vista previa · este presskit aún no está publicado</p>}
+
+    <header class="pk-hero">
+      <div class="pk-cover">
+        {cover ? (
+          <button type="button" class="pk-cover-btn" data-lightbox={cover.url} data-alt={`${artist.name}, foto de prensa`} aria-label="Ver foto en grande">
+            <img src={cover.url} alt={`${artist.name}, foto de prensa`} width={cover.w || undefined} height={cover.h || undefined} fetchpriority="high" />
+          </button>
+        ) : (
+          <div class="pk-cover-avatar"><Avatar artist={artist} size={220} /></div>
+        )}
+      </div>
+      <div class="pk-hero-info">
+        <span class="pk-kicker">Presskit{artist.city && ` · ${artist.city}`}</span>
+        <h1 class="pk-name">{artist.name}</h1>
+        {pk.tagline && <p class="pk-tagline">{pk.tagline}</p>}
+        {pk.genres.length > 0 && (
+          <ul class="pk-chips" aria-label="Géneros">{pk.genres.map((g) => <li>{g}</li>)}</ul>
+        )}
+        <SocialIcons links={artist.socials} label={`Redes de ${artist.name}`} />
+        <div class="pk-actions">
+          {booking.email && (
+            <a class="btn-primary pk-cta" href={`mailto:${booking.email}?subject=${encodeURIComponent(`Booking ${artist.name}`)}`}>Booking</a>
+          )}
+          {pk.pressUrl && <a class="btn-ghost" href={pk.pressUrl} target="_blank" rel="noopener noreferrer">Descargar material ↗</a>}
+          <button type="button" class="btn-ghost" data-copy="url" data-done="Link copiado ✓">Copiar link</button>
+        </div>
+      </div>
+    </header>
+
+    {sections.length > 1 && (
+      <nav class="pk-nav" aria-label="Secciones">
+        {sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      </nav>
+    )}
+
+    {sections.length === 0 && (
+      <div class="maintenance" role="status">
+        <span class="maintenance-tag">En preparación</span>
+        <p>Estamos armando el presskit de {artist.name}.</p>
+      </div>
+    )}
+
+    {sections.some(([k]) => k === 'bio') && (
+      <section id="bio" class="pk-sec pk-bio">
+        <h2 class="pk-h"><span>{num('bio')}</span>{title('bio')}</h2>
+        <div class="pk-bio-grid">
+          <div class="pk-text">
+            {paras(pk.bio || pk.bioFull).map((p) => <p>{p}</p>)}
+            {pk.bio && pk.bioFull && (
+              <details class="pk-more">
+                <summary>Leer bio completa</summary>
+                {paras(pk.bioFull).map((p) => <p>{p}</p>)}
+              </details>
+            )}
+          </div>
+          {facts.length > 0 && (
+            <dl class="pk-facts">
+              {facts.map(([k, v]) => (
+                <div><dt>{k}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </section>
+    )}
+
+    {sets.length > 0 && (
+      <section id="sets" class="pk-sec">
+        <h2 class="pk-h"><span>{num('sets')}</span>{title('sets')}</h2>
+        <div class="pk-grid">{sets.map((l) => <LinkItem entry={l} />)}</div>
+      </section>
+    )}
+
+    {releases.length > 0 && (
+      <section id="musica" class="pk-sec">
+        <h2 class="pk-h"><span>{num('musica')}</span>{title('musica')}</h2>
+        <div class="pk-grid">{releases.map((l) => <LinkItem entry={l} />)}</div>
+      </section>
+    )}
+
+    {(pk.photos.length > 0 || pk.pressUrl) && (
+      <section id="fotos" class="pk-sec">
+        <h2 class="pk-h"><span>{num('fotos')}</span>{title('fotos')}</h2>
+        {pk.photos.length > 0 && (
+          <div class="pk-photos">
+            {pk.photos.map((ph, i) => (
+              <figure class="pk-photo">
+                <button type="button" data-lightbox={ph.url} data-alt={`${artist.name}, foto ${i + 1}`} aria-label={`Ver foto ${i + 1} en grande`}>
+                  <img src={ph.url} alt={`${artist.name}, foto de prensa ${i + 1}`} loading="lazy" width={ph.w || undefined} height={ph.h || undefined} />
+                </button>
+                <a class="pk-dl" href={`${ph.url}?dl=${artist.slug}`} download aria-label={`Descargar foto ${i + 1}`}>↓ Descargar</a>
+              </figure>
+            ))}
+          </div>
+        )}
+        {pk.pressUrl && (
+          <a class="link-btn pk-pressurl" href={pk.pressUrl} target="_blank" rel="noopener noreferrer">
+            <span class="link-text"><span class="link-name">Material de prensa completo</span><span class="link-detail">Fotos en alta, logos y bio</span></span>
+            <span class="link-arrow" aria-hidden="true">↗</span>
+          </a>
+        )}
+      </section>
+    )}
+
+    {videos.length > 0 && (
+      <section id="videos" class="pk-sec">
+        <h2 class="pk-h"><span>{num('videos')}</span>{title('videos')}</h2>
+        <div class="pk-grid pk-videos">{videos.map((l) => <LinkItem entry={l} />)}</div>
+      </section>
+    )}
+
+    {pk.venues.length > 0 && (
+      <section id="clubes" class="pk-sec">
+        <h2 class="pk-h"><span>{num('clubes')}</span>{title('clubes')}</h2>
+        <ul class="pk-chips pk-venues">{pk.venues.map((v) => <li>{v}</li>)}</ul>
+      </section>
+    )}
+
+    {pk.rider && (
+      <section id="rider" class="pk-sec">
+        <h2 class="pk-h"><span>{num('rider')}</span>{title('rider')}</h2>
+        <div class="pk-rider">{pk.rider}</div>
+      </section>
+    )}
+
+    {hasBooking && (
+      <section id="booking" class="pk-sec">
+        <h2 class="pk-h"><span>{num('booking')}</span>{title('booking')}</h2>
+        <div class="pk-booking">
+          {booking.name && <p class="pk-booking-name">{booking.name}</p>}
+          {booking.email && <a class="pk-booking-mail" href={`mailto:${booking.email}?subject=${encodeURIComponent(`Booking ${artist.name}`)}`}>{booking.email}</a>}
+          {booking.phone && <a class="pk-booking-phone" href={`tel:${booking.phone.replace(/[^\d+]/g, '')}`}>{booking.phone}</a>}
+        </div>
+      </section>
+    )}
+  </main>
+</Base>

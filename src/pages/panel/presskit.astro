@@ -1,0 +1,23 @@
+---
+/* /panel/presskit: el artista edita su presskit. */
+import Panel from '../../layouts/Panel.astro';
+import PresskitForm from '../../components/panel/PresskitForm.astro';
+import { guard } from '../../../server/panel.js';
+import Artist from '../../../server/models/Artist.js';
+import { presskitForm } from '../../../server/presskit.js';
+
+const deny = guard(Astro);
+if (deny) return deny;
+const user = Astro.locals.user;
+if (user.role === 'door') return Astro.redirect('/puerta');
+if (user.role === 'admin') return Astro.redirect('/panel/artistas');
+const a = user.artist ? await Artist.findById(user.artist) : null;
+---
+<Panel title="Presskit" heading="Presskit">
+  <a class="form-hint" href="/panel">← Mi perfil</a>
+  {a ? (
+    <PresskitForm pk={presskitForm(a)} slug={a.slug} apiUrl="/api/me/presskit" photosUrl="/api/me/press-photos" />
+  ) : (
+    <p class="msg msg-error">Tu cuenta no tiene un perfil de artista asociado. Escríbele al equipo de ATKL.</p>
+  )}
+</Panel>

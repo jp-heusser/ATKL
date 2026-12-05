@@ -1,0 +1,18 @@
+---
+/* /panel/artistas/slug/presskit: el admin edita el presskit de un artista. */
+import Panel from '../../../../layouts/Panel.astro';
+import PresskitForm from '../../../../components/panel/PresskitForm.astro';
+import { guard, pendingCount } from '../../../../../server/panel.js';
+import Artist from '../../../../../server/models/Artist.js';
+import { presskitForm } from '../../../../../server/presskit.js';
+
+const deny = guard(Astro, ['admin']);
+if (deny) return deny;
+const a = await Artist.findOne({ slug: String(Astro.params.slug).toLowerCase() });
+if (!a) return Astro.redirect('/panel/artistas');
+const pending = await pendingCount();
+---
+<Panel title={`Presskit · ${a.name}`} heading={`Presskit · ${a.name}`} subtitle={`/${a.slug}/presskit`} active="artistas" pending={pending}>
+  <a class="form-hint" href={`/panel/artistas/${a.slug}`}>← Perfil de {a.name}</a>
+  <PresskitForm pk={presskitForm(a)} slug={a.slug} apiUrl={`/api/admin/artists/${a.slug}/presskit`} photosUrl={`/api/admin/artists/${a.slug}/press-photos`} />
+</Panel>

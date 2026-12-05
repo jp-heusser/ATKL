@@ -1,0 +1,25 @@
+---
+/* Fotos de prensa: se suben al elegirlas (varias a la vez). La primera es la portada del presskit. */
+const { photos = [], url } = Astro.props;
+---
+<div class="card form" data-press-photos data-url={url}>
+  <span class="form-label">Fotos de prensa</span>
+  <p class="form-hint">Hasta 10. La primera es la portada; ordénalas con ← →. Se guardan en buena calidad (lado mayor 2400 px) y se pueden descargar desde el presskit.</p>
+  <div class="pp-grid" data-pp-grid>
+    {photos.map((p) => (
+      <div class="pp-item" data-id={p.id}>
+        <img src={p.url} alt="" loading="lazy" />
+        <div class="pp-actions">
+          <button type="button" data-pp-move="-1" aria-label="Mover antes">←</button>
+          <button type="button" data-pp-move="1" aria-label="Mover después">→</button>
+          <button type="button" data-pp-del aria-label="Quitar foto">✕</button>
+        </div>
+      </div>
+    ))}
+  </div>
+  <label class="btn-ghost file-btn">
+    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+    <span>+ Subir fotos</span>
+  </label>
+  <p class="msg" data-pp-status hidden></p>
+</div>

@@ -6,10 +6,13 @@ import { connectDB } from '../server/db.js';
 import { userFromToken, SESSION_COOKIE } from '../server/auth.js';
 
 const NEEDS_USER = /^\/(panel|puerta|acceso)(\/|$)/;
+// Vista previa de un presskit sin publicar: /slug/presskit?preview
+const isPreview = (url) => /^\/[^/]+\/presskit\/?$/.test(url.pathname) && url.searchParams.has('preview');
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
   ctx.locals.user = null;
-  if (NEEDS_USER.test(ctx.url.pathname)) {
+  const preview = isPreview(ctx.url);
+  if (NEEDS_USER.test(ctx.url.pathname) || preview) {
     const token = ctx.cookies.get(SESSION_COOKIE)?.value;
     if (token) {
       try {
@@ -26,6 +29,6 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-Frame-Options', 'DENY'); // el sitio no se puede cargar dentro de otra página
-  if (NEEDS_USER.test(ctx.url.pathname)) res.headers.set('Cache-Control', 'private, no-store');
+  if (NEEDS_USER.test(ctx.url.pathname) || preview) res.headers.set('Cache-Control', 'private, no-store');
   return res;
 });

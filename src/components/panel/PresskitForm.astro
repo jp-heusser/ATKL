@@ -1,0 +1,53 @@
+---
+/* Presskit: lo usa el artista (/panel/presskit) y el admin (/panel/artistas/slug/presskit). */
+import LinksEditor from './LinksEditor.astro';
+import PressPhotos from './PressPhotos.astro';
+const { pk, slug, apiUrl, photosUrl } = Astro.props;
+---
+<PressPhotos photos={pk.photos} url={photosUrl} />
+
+<form class="card form" data-api={apiUrl} data-method="PUT" data-ok="Presskit guardado ✓">
+  <label class="check"><input type="checkbox" name="published" checked={pk.published} /> Publicado (visible en /{slug}/presskit y con botón en tu página)</label>
+
+  <span class="form-label">Encabezado</span>
+  <label>Frase corta<input name="tagline" maxlength="160" placeholder="Techno hipnótico y crudo desde Rancagua" value={pk.tagline} /></label>
+  <label>Géneros (separados por coma)<input name="genres" maxlength="400" placeholder="Hard Techno, Hardgroove, Hypnotic" value={pk.genres} /></label>
+
+  <span class="form-label">Bio</span>
+  <label>Bio corta<textarea name="bio" rows="5" maxlength="1200" placeholder="2 o 3 líneas: quién eres y cómo suena tu música.">{pk.bio}</textarea></label>
+  <label>Bio completa (opcional)<textarea name="bioFull" rows="9" maxlength="8000" placeholder="Se muestra al tocar «Leer bio completa». Deja una línea en blanco entre párrafos.">{pk.bioFull}</textarea></label>
+  <div class="form-2">
+    <label>Formatos<input name="formats" maxlength="300" placeholder="DJ set, Live, B2B" value={pk.formats} /></label>
+    <label>Sellos y colectivos<input name="affiliations" maxlength="800" placeholder="ATKL Records, …" value={pk.affiliations} /></label>
+  </div>
+  <p class="form-hint">La ciudad y el rol se toman de tu perfil.</p>
+
+  <span class="form-label">Sets destacados</span>
+  <p class="form-hint">SoundCloud, YouTube, Mixcloud… Marca «Mostrar incrustado» para que se escuchen ahí mismo.</p>
+  <LinksEditor name="sets" links={pk.sets} />
+
+  <span class="form-label">Lanzamientos</span>
+  <p class="form-hint">EPs, tracks y remixes (Bandcamp, Beatport, Spotify…). En el nombre pon título, sello y año.</p>
+  <LinksEditor name="releases" links={pk.releases} allowEmbed={false} labelPlaceholder="Título · sello · año" />
+
+  <span class="form-label">Videos</span>
+  <LinksEditor name="videos" links={pk.videos} />
+
+  <span class="form-label">Trayectoria</span>
+  <label>Clubes y fiestas donde has tocado (uno por línea)<textarea name="venues" rows="5" placeholder={'Radikals, Santiago\nLa Fabrika, Rancagua'}>{pk.venues}</textarea></label>
+  <label>Rider técnico (opcional)<textarea name="rider" rows="5" maxlength="4000" placeholder={'2× CDJ-3000 + DJM-900NXS2\nMonitor de cabina'}>{pk.rider}</textarea></label>
+
+  <span class="form-label">Booking</span>
+  <div class="form-2">
+    <label>Contacto<input name="bookingName" maxlength="80" placeholder="Nombre o agencia" value={pk.bookingName} /></label>
+    <label>Correo<input type="email" name="bookingEmail" maxlength="120" value={pk.bookingEmail} /></label>
+  </div>
+  <div class="form-2">
+    <label>Teléfono / WhatsApp<input name="bookingPhone" maxlength="40" value={pk.bookingPhone} /></label>
+    <label>Carpeta de material (Drive, Dropbox…)<input type="url" name="pressUrl" maxlength="500" placeholder="https://…" value={pk.pressUrl} /></label>
+  </div>
+
+  <p class="msg" data-status hidden></p>
+  <button type="submit" class="btn-primary">Guardar presskit</button>
+  <a class="form-hint" href={`/${slug}/presskit?preview`} target="_blank" rel="noopener">Ver presskit (también sin publicar) ↗</a>
+</form>

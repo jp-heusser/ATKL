@@ -23,4 +23,5 @@ const { artist, apiUrl, photoUrl, admin = false } = Astro.props;
   <p class="msg" data-status hidden></p>
   <button type="submit" class="btn-primary">Guardar cambios</button>
   <a class="form-hint" href={`/${artist.slug}`}>Ver página →</a>
+  <a class="form-hint" href={admin ? `/panel/artistas/${artist.slug}/presskit` : '/panel/presskit'}>Editar presskit →</a>
 </form>

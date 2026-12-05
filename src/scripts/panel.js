@@ -256,3 +256,66 @@ document.querySelectorAll('[data-image-field]').forEach((field) => {
     }
   });
 });
+
+/* ======================= Fotos de prensa ======================= */
+const ppItem = (p) =>
+  `<div class="pp-item" data-id="${esc(p.id)}"><img src="${esc(p.url)}" alt="" loading="lazy"><div class="pp-actions">` +
+  '<button type="button" data-pp-move="-1" aria-label="Mover antes">←</button>' +
+  '<button type="button" data-pp-move="1" aria-label="Mover después">→</button>' +
+  '<button type="button" data-pp-del aria-label="Quitar foto">✕</button></div></div>';
+
+// Tamaño real de la imagen ya comprimida (para reservar su espacio en la página).
+const imageSize = (src) =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => resolve({ w: 0, h: 0 });
+    img.src = src;
+  });
+
+document.querySelectorAll('[data-press-photos]').forEach((box) => {
+  const url = box.dataset.url;
+  const grid = box.querySelector('[data-pp-grid]');
+  const st = box.querySelector('[data-pp-status]');
+  const input = box.querySelector('input[type="file"]');
+  const render = (photos) => (grid.innerHTML = photos.map(ppItem).join(''));
+  const ids = () => [...grid.children].map((el) => el.dataset.id);
+
+  input.addEventListener('change', async () => {
+    const files = [...(input.files || [])];
+    input.value = '';
+    for (const [i, file] of files.entries()) {
+      try {
+        status(st, `Subiendo ${i + 1} de ${files.length}…`);
+        const image = await compressImage(file, 2400, 0.88);
+        const r = await api(url, { method: 'POST', body: { image, ...(await imageSize(image)) } });
+        render(r.photos);
+      } catch (err) {
+        status(st, `${file.name}: ${err.message}`, false);
+        return;
+      }
+    }
+    if (files.length) status(st, files.length > 1 ? 'Fotos guardadas ✓' : 'Foto guardada ✓');
+  });
+
+  grid.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const item = b.closest('.pp-item');
+    try {
+      if (b.matches('[data-pp-del]')) {
+        if (!confirm('¿Quitar esta foto del presskit?')) return;
+        render((await api(`${url}/${item.dataset.id}`, { method: 'DELETE' })).photos);
+        status(st, 'Foto quitada ✓');
+      } else if (b.matches('[data-pp-move]')) {
+        const sib = Number(b.dataset.ppMove) < 0 ? item.previousElementSibling : item.nextElementSibling;
+        if (!sib) return;
+        Number(b.dataset.ppMove) < 0 ? sib.before(item) : sib.after(item);
+        render((await api(url, { method: 'PUT', body: { ids: ids() } })).photos);
+        status(st, 'Orden guardado ✓');
+      }
+    } catch (err) {
+      status(st, err.message, false);
+    }
+  });
+});

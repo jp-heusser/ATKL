@@ -42,6 +42,13 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, sta
       <div class="link-stack">{links.map((entry) => <LinkItem entry={entry} />)}</div>
     )}
 
+    {artist.presskit?.published && (
+      <a class="link-btn pk-link" href={`/${artist.slug}/presskit`}>
+        <span class="link-text"><span class="link-name">Presskit</span><span class="link-detail">Bio, fotos de prensa y booking</span></span>
+        <span class="link-arrow" aria-hidden="true">→</span>
+      </a>
+    )}
+
     <button type="button" class="copy-btn" data-copy="url" data-done="Link copiado ✓">Copiar link de este perfil</button>
   </main>
 </Base>

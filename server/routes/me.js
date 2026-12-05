@@ -4,6 +4,7 @@ import Artist from '../models/Artist.js';
 import { requireAuth } from '../auth.js';
 import { assign, cleanLinks, cleanSocials, plainLinks, linksWithLegacy } from '../util.js';
 import { savePhoto, removePhoto } from '../photos.js';
+import { presskitRoutes } from './presskit.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -48,5 +49,8 @@ router.delete('/photo', async (req, res) => {
   await artist.save();
   res.json({ photo: '' });
 });
+
+// Presskit: /api/me/presskit y /api/me/press-photos
+presskitRoutes(router, '', mine);
 
 export default router;

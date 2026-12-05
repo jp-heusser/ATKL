@@ -3,12 +3,13 @@ import { Router } from '../router.js';
 import Label from '../models/Label.js';
 import Artist from '../models/Artist.js';
 import Photo from '../models/Photo.js';
+import PressPhoto from '../models/PressPhoto.js';
 import { linksWithLegacy } from '../util.js';
 import Event from '../models/Event.js';
 import { publicEvent } from './tickets.js';
 
 const router = Router();
-const ARTIST_FIELDS = 'slug name role city photo socials links instagram order -_id';
+const ARTIST_FIELDS = 'slug name role city photo socials links instagram order presskit.published -_id';
 const present = ({ instagram, ...a }) => ({ ...a, socials: a.socials || [], links: linksWithLegacy({ links: a.links, instagram }) });
 
 router.get('/health', (_req, res) => res.json({ ok: true }));
@@ -51,6 +52,25 @@ router.get('/photos/:id', async (req, res, next) => {
     const photo = await Photo.findOne({ artist: req.params.id }).lean();
     if (!photo) return res.status(404).end();
     res.set({ 'Content-Type': photo.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    res.send(Buffer.isBuffer(photo.data) ? photo.data : Buffer.from(photo.data.buffer));
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Fotos de prensa. ?dl=1 → descarga el archivo.
+router.get('/press-photos/:id', async (req, res, next) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(404).end();
+    const photo = await PressPhoto.findById(req.params.id).lean();
+    if (!photo) return res.status(404).end();
+    const headers = { 'Content-Type': photo.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
+    if (req.query.dl) {
+      const ext = photo.type.split('/')[1].replace('jpeg', 'jpg');
+      const name = String(req.query.dl).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60) || 'atkl';
+      headers['Content-Disposition'] = `attachment; filename="${name}-${req.params.id.slice(-6)}.${ext}"`;
+    }
+    res.set(headers);
     res.send(Buffer.isBuffer(photo.data) ? photo.data : Buffer.from(photo.data.buffer));
   } catch (e) {
     next(e);

@@ -6,6 +6,7 @@ import User from '../models/User.js';
 import { requireAuth, requireAdmin, hashPassword, tempPassword } from '../auth.js';
 import { assign, cleanLinks, cleanSocials, plainLinks, linksWithLegacy } from '../util.js';
 import { savePhoto, removePhoto } from '../photos.js';
+import { presskitRoutes } from './presskit.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -86,6 +87,9 @@ router.delete('/artists/:slug/photo', async (req, res) => {
   await artist.save();
   res.json({ photo: '' });
 });
+
+// Presskit: /api/admin/artists/:slug/presskit y …/press-photos
+presskitRoutes(router, '/artists/:slug', (req) => Artist.findOne({ slug: String(req.params.slug).toLowerCase() }));
 
 /* ----- Cuentas de artista -----
    Crea la cuenta (o le reinicia la contraseña) y devuelve una contraseña temporal UNA sola vez. */
